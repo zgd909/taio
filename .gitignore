@@ -1,0 +1,32 @@
+# Visual Studio / MSVC
+.vs/
+*.user
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.ipdb
+*.iobj
+*.tlog
+*.lastbuildstate
+Source/x64/
+Source/Debug/
+Source/Release/
+Source/build/
+
+# LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# Python
+__pycache__/
+*.pyc
+
+# Wyniki benchmarkow i paczka do oddania
+dev/bench_out/
+*.zip
