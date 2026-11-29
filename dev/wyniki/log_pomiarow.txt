@@ -1,0 +1,99 @@
+seria dokladny_n
+  dokladny n=4: 0.0 ms
+  dokladny n=5: 0.0 ms
+  dokladny n=6: 0.0 ms
+  dokladny n=7: 0.0 ms
+  dokladny n=8: 0.0 ms
+  dokladny n=9: 0.0 ms
+  dokladny n=10: 0.0 ms
+  dokladny n=11: 0.1 ms
+  dokladny n=12: 0.1 ms
+  dokladny n=13: 0.2 ms
+  dokladny n=14: 0.6 ms
+  dokladny n=15: 1.4 ms
+  dokladny n=16: 2.4 ms
+  dokladny n=17: 4.8 ms
+  dokladny n=18: 13.5 ms
+  dokladny n=19: 25.1 ms
+  dokladny n=20: 61.4 ms
+  dokladny n=21: 134.4 ms
+  dokladny n=22: 255.2 ms
+  dokladny n=23: 519.0 ms
+  dokladny n=24: 978.7 ms
+  dokladny n=25: 1925.9 ms
+  dokladny n=26: 3887.1 ms
+  dokladny n=27: 7466.0 ms
+  dokladny n=28: 16066.0 ms
+  dokladny n=29: 33989.5 ms
+zapisano dokladny_n.csv (26 wierszy)
+seria dokladny_cyfry
+  dokladny cyfry=5: 45.5 ms
+  dokladny cyfry=10: 55.8 ms
+  dokladny cyfry=20: 60.1 ms
+  dokladny cyfry=40: 89.3 ms
+  dokladny cyfry=80: 142.9 ms
+  dokladny cyfry=160: 237.1 ms
+  dokladny cyfry=320: 422.6 ms
+zapisano dokladny_cyfry.csv (7 wierszy)
+seria fptas_n
+  fptas n=25: 4.5 ms
+  fptas n=50: 46.3 ms
+  fptas n=75: 160.0 ms
+  fptas n=100: 305.7 ms
+  fptas n=150: 845.2 ms
+  fptas n=200: 1850.5 ms
+  fptas n=250: 3161.1 ms
+  fptas n=300: 4409.5 ms
+  fptas n=400: 9057.0 ms
+  fptas n=500: 16132.7 ms
+zapisano fptas_n.csv (10 wierszy)
+seria fptas_eps
+  fptas eps=1: 4.6 ms
+  fptas eps=0.5: 9.7 ms
+  fptas eps=0.2: 20.9 ms
+  fptas eps=0.1: 40.0 ms
+  fptas eps=0.05: 80.3 ms
+  fptas eps=0.02: 170.4 ms
+  fptas eps=0.01: 295.5 ms
+  fptas eps=0.005: 577.3 ms
+  fptas eps=0.002: 1380.3 ms
+  fptas eps=0.001: 2501.2 ms
+zapisano fptas_eps.csv (10 wierszy)
+seria fptas_cyfry
+  fptas cyfry=3: 66.2 ms
+  fptas cyfry=5: 195.2 ms
+  fptas cyfry=10: 205.3 ms
+  fptas cyfry=20: 219.1 ms
+  fptas cyfry=40: 299.5 ms
+  fptas cyfry=80: 486.5 ms
+  fptas cyfry=160: 1011.1 ms
+zapisano fptas_cyfry.csv (7 wierszy)
+seria jakosc_tak
+  jakosc cyfry=2 eps=1: 2/30
+  jakosc cyfry=2 eps=0.1: 17/30
+  jakosc cyfry=2 eps=0.01: 30/30
+  jakosc cyfry=2 eps=0.001: 30/30
+  jakosc cyfry=4 eps=1: 0/30
+  jakosc cyfry=4 eps=0.1: 0/30
+  jakosc cyfry=4 eps=0.01: 2/30
+  jakosc cyfry=4 eps=0.001: 20/30
+  jakosc cyfry=8 eps=1: 0/30
+  jakosc cyfry=8 eps=0.1: 0/30
+  jakosc cyfry=8 eps=0.01: 0/30
+  jakosc cyfry=8 eps=0.001: 1/30
+  jakosc cyfry=16 eps=1: 0/30
+  jakosc cyfry=16 eps=0.1: 0/30
+  jakosc cyfry=16 eps=0.01: 0/30
+  jakosc cyfry=16 eps=0.001: 1/30
+  jakosc cyfry=32 eps=1: 0/30
+  jakosc cyfry=32 eps=0.1: 0/30
+  jakosc cyfry=32 eps=0.01: 0/30
+  jakosc cyfry=32 eps=0.001: 1/30
+zapisano jakosc_tak.csv (20 wierszy)
+seria jakosc_losowe
+  losowe eps=1: optimum w 0/30
+  losowe eps=0.5: optimum w 0/30
+  losowe eps=0.1: optimum w 0/30
+  losowe eps=0.01: optimum w 0/30
+  losowe eps=0.001: optimum w 0/30
+zapisano jakosc_losowe.csv (5 wierszy)

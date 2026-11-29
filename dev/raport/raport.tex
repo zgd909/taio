@@ -1,0 +1,830 @@
+\documentclass[a4paper,11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[polish]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\input{gen/liczby.tex}
+
+\theoremstyle{plain}
+\newtheorem{twierdzenie}{Twierdzenie}
+\newtheorem{lemat}[twierdzenie]{Lemat}
+\newtheorem{wniosek}[twierdzenie]{Wniosek}
+\theoremstyle{definition}
+\newtheorem{definicja}{Definicja}
+\newtheorem{uwaga}{Uwaga}
+
+\floatname{algorithm}{Algorytm}
+\algrenewcommand\algorithmicrequire{\textbf{Wejście:}}
+\algrenewcommand\algorithmicensure{\textbf{Wyjście:}}
+\algrenewcommand\algorithmicfor{\textbf{dla}}
+\algrenewcommand\algorithmicdo{\textbf{wykonaj}}
+\algrenewcommand\algorithmicwhile{\textbf{dopóki}}
+\algrenewcommand\algorithmicif{\textbf{jeżeli}}
+\algrenewcommand\algorithmicthen{\textbf{to}}
+\algrenewcommand\algorithmicelse{\textbf{w przeciwnym razie}}
+\algrenewcommand\algorithmicreturn{\textbf{zwróć}}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Oh}{\mathcal{O}}
+\newcommand{\sumS}{\Sigma}
+
+\title{Podział zbioru liczb naturalnych\\na dwa podzbiory o równych sumach\\[4pt]
+\large Teoria algorytmów i obliczeń, projekt (wersja podstawowa, $k = 2$)}
+\author{Bartosz Jemielity \and Patryk Kustra \and Bartosz Łojek}
+\date{listopad 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Rozważamy problem podziału multizbioru liczb naturalnych na dwa rozłączne podzbiory o równych
+sumach oraz jego wersję optymalizacyjną, w której minimalizujemy różnicę sum. Problem jest
+NP-zupełny. Przedstawiamy algorytm dokładny o złożoności $\Oh(2^n \cdot n \cdot L)$ oraz
+algorytm aproksymacyjny (w pełni wielomianowy schemat aproksymacji, FPTAS) o złożoności
+$\Oh(n^2 L^2 / \eps)$, gdzie $n$ to liczba elementów, a $L$ to długość zapisu liczb. Oba
+algorytmy działają na liczbach dowolnej wielkości dzięki własnej arytmetyce, której koszt
+uwzględniamy w analizie. Podajemy dowody poprawności, opis programu, wyniki testów czasowych
+i jakościowych oraz wnioski.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Sformułowanie problemu i definicje}
+%=====================================================================
+
+\subsection{Multizbiór i podział}
+
+\begin{definicja}
+\emph{Zbiorem} w tym projekcie nazywamy skończony multizbiór liczb naturalnych
+$S = \{x_1, x_2, \ldots, x_n\}$, czyli ciąg, w którym liczby mogą się powtarzać, a kolejność
+nie ma znaczenia dla treści problemu. Równoważnie można go traktować jako zbiór różnych liczb
+z wagami naturalnymi (krotnościami). Sumę elementów oznaczamy
+\[
+  \sumS(S) = \sum_{i=1}^{n} x_i .
+\]
+\end{definicja}
+
+Powtarzające się wartości odróżniamy po indeksach, dlatego dalej utożsamiamy element $x_i$
+z jego indeksem $i \in \{1, \ldots, n\}$.
+
+\begin{definicja}
+\emph{Podziałem} zbioru $S$ na dwa podzbiory nazywamy parę $(S_1, S_2)$ taką, że
+$S_1 \cup S_2 = S$ i $S_1 \cap S_2 = \emptyset$ (w sensie indeksów: każdy element należy do
+dokładnie jednego podzbioru). Podzbiory mogą być puste. \emph{Różnicą} podziału nazywamy
+\[
+  \Delta(S_1, S_2) = \bigl|\sumS(S_1) - \sumS(S_2)\bigr| .
+\]
+\end{definicja}
+
+Ponieważ $\sumS(S_2) = \sumS(S) - \sumS(S_1)$, mamy $\Delta(S_1,S_2) = |\sumS(S) - 2\sumS(S_1)|$.
+Różnica jest więc wyznaczona przez sam podzbiór $S_1$. Definicja jest zgodna z treścią zadania:
+dla $k = 2$ wyrażenie $\max_i \sumS(S_i) - \min_i \sumS(S_i)$ jest właśnie wartością
+bezwzględną różnicy dwóch sum.
+
+\subsection{Problem decyzyjny i optymalizacyjny}
+
+\begin{definicja}[problem PARTITION]
+Dla danego zbioru $S$ rozstrzygnąć, czy istnieje podział $(S_1, S_2)$ o różnicy $0$, czyli
+taki, że $\sumS(S_1) = \sumS(S_2)$. Odpowiedź ,,TAK'' uzupełniamy przykładowym podziałem.
+\end{definicja}
+
+\begin{definicja}[wersja optymalizacyjna]
+Dla danego zbioru $S$ znaleźć podział o najmniejszej możliwej różnicy
+$\Delta^* = \min_{(S_1,S_2)} \Delta(S_1, S_2)$.
+\end{definicja}
+
+Wersja optymalizacyjna jest ogólniejsza: odpowiedź na problem decyzyjny to ,,TAK'' wtedy
+i tylko wtedy, gdy $\Delta^* = 0$. Oba nasze programy rozwiązują wersję optymalizacyjną,
+a odpowiedź TAK lub NIE wyprowadzają z otrzymanej różnicy.
+
+\subsection{Rozmiar zadania}\label{sec:rozmiar}
+
+Złożoność algorytmu wyrażamy względem rozmiaru danych wejściowych. Liczby mogą być dowolnie
+duże (przykład od prowadzącego zawiera liczbę $3141592653589793238462643$), więc rozmiarem
+zadania nie może być sama liczba elementów: zapis jednej liczby może mieć dowolnie wiele cyfr.
+
+\begin{definicja}[funkcja rozmiaru zadania]
+Rozmiarem zadania $S$ nazywamy długość jego zapisu dziesiętnego
+\[
+  R(S) = \sum_{i=1}^{n} \operatorname{len}(x_i),
+  \qquad \operatorname{len}(x) = \max\bigl(1, \lfloor \log_{10} x \rfloor + 1\bigr),
+\]
+czyli łączną liczbę cyfr wszystkich elementów (separatory dają tylko czynnik stały). Dodatkowo
+używamy dwóch parametrów pomocniczych: liczby elementów $n$ oraz długości najdłuższej liczby
+$D = \max_i \operatorname{len}(x_i)$.
+\end{definicja}
+
+Zachodzi $n \le R(S)$ i $D \le R(S)$. W programie wszystkie liczby jednego zbioru są
+zapisywane w tej samej szerokości $L$ ,,cyfr'' w systemie o podstawie $10^9$ (rozdział
+\ref{sec:bignum}), przy czym
+\[
+  L = \left\lceil \frac{D + \operatorname{len}(n)}{9} \right\rceil + 1 = \Oh(D + \log n) = \Oh(R(S)).
+\]
+Zatem algorytm o złożoności wielomianowej względem $n$ i $L$ jest wielomianowy względem
+rozmiaru zadania $R(S)$. Z kolei złożoność wielomianowa względem \emph{wartości} sumy
+$\sumS(S)$ nie jest wielomianowa względem $R(S)$, bo $\sumS(S)$ może być rzędu $10^{D}$.
+
+\subsection{NP-zupełność}
+
+\begin{twierdzenie}[Karp \cite{karp}, Garey i Johnson \cite{garey}]
+Problem PARTITION jest NP-zupełny.
+\end{twierdzenie}
+
+\begin{proof}[Szkic dowodu]
+\emph{Należenie do NP.} Świadectwem jest podział (dla każdego elementu informacja, do którego
+podzbioru należy). Sprawdzenie, że sumy są równe, wymaga $n$ dodawań liczb o długości
+$\Oh(L)$, czyli czasu $\Oh(nL)$, wielomianowego względem $R(S)$.
+
+\emph{NP-trudność.} Redukujemy znany problem NP-zupełny SUBSET-SUM \cite[rozdz.~34.5.5]{clrs}:
+dla multizbioru $A$ i liczby $t$ rozstrzygnąć, czy pewien podzbiór $A$ ma sumę dokładnie $t$.
+Niech $s = \sumS(A)$. Jeżeli $t > s$, odpowiedź to NIE i zwracamy dowolny zbiór bez równego
+podziału, np. $\{1\}$. Jeżeli $t > s/2$, zastępujemy $t$ przez $s - t$ (podzbiór o sumie
+$t$ istnieje wtedy i tylko wtedy, gdy istnieje podzbiór o sumie $s - t$, czyli jego dopełnienie).
+Możemy więc przyjąć $t \le s/2$. Tworzymy zbiór $S = A \cup \{y\}$, gdzie $y = s - 2t \ge 0$.
+Wtedy $\sumS(S) = 2s - 2t$, a połowa sumy wynosi $s - t$.
+\begin{itemize}[nosep]
+  \item Jeżeli $A' \subseteq A$ ma sumę $t$, to $A' \cup \{y\}$ ma sumę $t + s - 2t = s - t$,
+        czyli jest połową równego podziału $S$.
+  \item Jeżeli $S$ ma równy podział, to część zawierająca $y$ ma sumę $s - t$, więc pozostałe
+        elementy tej części (wszystkie z $A$) mają sumę $s - t - y = t$.
+\end{itemize}
+Konstrukcja zajmuje czas wielomianowy, więc SUBSET-SUM $\le_p$ PARTITION.
+\end{proof}
+
+Wniosek jest taki, że o ile $\mathrm{P} \neq \mathrm{NP}$, nie istnieje algorytm rozwiązujący
+PARTITION dokładnie w czasie wielomianowym względem $R(S)$. Dlatego oprócz algorytmu dokładnego
+(wykładniczego) opracowaliśmy algorytm aproksymacyjny o złożoności wielomianowej.
+
+%=====================================================================
+\section{Arytmetyka dużych liczb}\label{sec:bignum}
+%=====================================================================
+
+Elementy mogą mieć dowolnie wiele cyfr, więc nie mieszczą się w typach wbudowanych języka C.
+Zaimplementowaliśmy własną arytmetykę liczb naturalnych (pliki \texttt{bignum.h},
+\texttt{bignum.c}).
+
+\paragraph{Reprezentacja.} Liczba to tablica $L$ ,,cyfr'' (tzw.\ limbów) typu
+\texttt{uint32\_t} w systemie o podstawie $B = 10^9$, zapisana od najmłodszej:
+\[
+  a = \sum_{j=0}^{L-1} a_j \cdot 10^{9j}, \qquad 0 \le a_j < 10^9 .
+\]
+Podstawa $10^9$ jest największą potęgą dziesięciu, przy której suma dwóch limbów z przeniesieniem
+mieści się w 32 bitach ($2 \cdot 10^9 < 2^{32}$), a iloczyn limba i liczby $\le 10^9$
+w 64 bitach. Dzięki podstawie dziesiętnej wczytanie i wypisanie liczby nie wymaga zamiany
+systemu liczbowego.
+
+\paragraph{Stała szerokość.} Dla danego zbioru wszystkie liczby mają tę samą szerokość $L$
+(rozdział \ref{sec:rozmiar}). Każda liczba pojawiająca się w obliczeniach jest nie większa niż
+$2\sumS(S)$ albo $\sumS(S) \cdot 10^9$. Ponieważ $\sumS(S) < n \cdot 10^{D} \le 10^{9(L-1)}$,
+dodatkowy limb wystarcza na każdą z tych wartości. Nie ma więc realokacji ani przepełnień,
+a listy w algorytmie aproksymacyjnym są zwykłymi ciągłymi tablicami.
+
+\paragraph{Operacje.} Wszystkie są wersjami działań pisemnych i przechodzą raz po $L$ limbach,
+więc każda ma pesymistyczny koszt $\Theta(L)$:
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+operacja & sposób \\
+\midrule
+wczytanie z napisu & kawałki po 9 cyfr od końca napisu \\
+wypisanie & najstarszy niezerowy limb bez zer wiodących, pozostałe zawsze 9 cyfr \\
+porównanie $a \lessgtr b$ & od najstarszego limba, pierwszy różny rozstrzyga \\
+$a + b$ & limb po limbie z przeniesieniem \\
+$a - b$ ($a \ge b$) & limb po limbie z pożyczką \\
+$\lfloor a / 2 \rfloor$ & od najstarszego limba, reszta przechodzi niżej jako $+10^9$ \\
+$a \cdot m$ ($m \le 10^9$) & iloczyn częściowy w 64 bitach, przeniesienie dalej \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Poprawność tych procedur wynika bezpośrednio z poprawności algorytmów działań pisemnych
+w systemie pozycyjnym o podstawie $B$ \cite[rozdz.~4.3.1]{knuth}.
+
+\begin{uwaga}
+W analizie złożoności nie zakładamy, że operacje arytmetyczne mają koszt stały. Każde
+dodawanie, odejmowanie, porównanie i mnożenie przez małą liczbę kosztuje $\Theta(L)$
+i ten czynnik pojawia się jawnie w oszacowaniach obu algorytmów.
+\end{uwaga}
+
+%=====================================================================
+\section{Algorytm dokładny}
+%=====================================================================
+
+\subsection{Opis}
+
+Każdy podział $(S_1, S_2)$ zbioru $S = \{x_1, \ldots, x_n\}$ odpowiada masce bitowej
+$b = (b_1, \ldots, b_n) \in \{0,1\}^n$, gdzie $b_i = 1$ oznacza $x_i \in S_1$. Algorytm
+przegląda maski kolejno jako liczby $0, 1, 2, \ldots$ (zwiększanie o jeden), dla każdej liczy
+$\sumS(S_1)$ i różnicę $|\sumS(S) - 2\sumS(S_1)|$ i zapamiętuje najlepszą. Korzystamy z symetrii:
+podziały $(S_1, S_2)$ i $(S_2, S_1)$ mają tę samą różnicę, więc element $x_n$ zawsze
+umieszczamy w $S_2$ ($b_n = 0$) i przeglądamy tylko $2^{n-1}$ masek.
+
+\begin{algorithm}[H]
+\caption{Algorytm dokładny (\texttt{dokladny.exe})}\label{alg:dokladny}
+\begin{algorithmic}[1]
+\Require multizbiór $S = \{x_1, \ldots, x_n\}$, $n \ge 1$
+\Ensure podział o najmniejszej różnicy
+\State $\sumS \gets x_1 + \cdots + x_n$
+\State $\Delta_{\min} \gets \infty$, \quad $b_{\min} \gets 0$
+\For{$b = 0, 1, \ldots, 2^{n-1} - 1$}
+  \State $s \gets \sum_{i \,:\, \text{bit } i \text{ maski } b \text{ jest } 1} x_i$
+  \Comment{$n - 1$ dodawań}
+  \State $\Delta \gets |\sumS - 2s|$
+  \If{$\Delta < \Delta_{\min}$}
+    \State $\Delta_{\min} \gets \Delta$, \quad $b_{\min} \gets b$
+    \If{$\Delta_{\min} = 0$} \textbf{przerwij pętlę} \EndIf
+  \EndIf
+\EndFor
+\State $S_1 \gets \{x_i : \text{bit } i \text{ maski } b_{\min} \text{ jest } 1\}$, \quad $S_2 \gets S \setminus S_1$
+\State \Return $(S_1, S_2)$, $\Delta_{\min}$; odpowiedź TAK wtedy i tylko wtedy, gdy $\Delta_{\min} = 0$
+\end{algorithmic}
+\end{algorithm}
+
+Dla $n = 0$ jedynym podziałem jest $(\emptyset, \emptyset)$ z różnicą $0$. Maska mieści się
+w 64-bitowej liczbie, więc program przyjmuje $n \le 64$; w praktyce granicą jest czas
+(rozdział \ref{sec:testy}).
+
+\subsection{Poprawność}
+
+\begin{lemat}\label{lem:bijekcja}
+Odwzorowanie $b \mapsto (S_1(b), S_2(b))$, gdzie $S_1(b) = \{x_i : b_i = 1\}$, jest bijekcją
+między maskami $\{0,1\}^{n-1} \times \{0\}$ a podziałami $S$, w których $x_n \in S_2$.
+\end{lemat}
+
+\begin{proof}
+Każda maska wyznacza dla każdego elementu dokładnie jeden podzbiór, więc daje podział,
+i to z $x_n \in S_2$, bo $b_n = 0$. Różne maski różnią się na pewnej pozycji $i$, więc
+odpowiadające im podziały umieszczają $x_i$ w różnych podzbiorach (odwzorowanie jest
+różnowartościowe). Każdy podział z $x_n \in S_2$ otrzymujemy z maski $b_i = [x_i \in S_1]$
+(odwzorowanie jest ,,na'').
+\end{proof}
+
+\begin{twierdzenie}
+Algorytm \ref{alg:dokladny} zwraca podział o najmniejszej możliwej różnicy $\Delta^*$.
+W szczególności odpowiada TAK wtedy i tylko wtedy, gdy istnieje podział o równych sumach.
+\end{twierdzenie}
+
+\begin{proof}
+Dla dowolnego podziału $(S_1, S_2)$ zamiana podzbiorów nie zmienia różnicy, a w jednym z
+podziałów $(S_1,S_2)$, $(S_2,S_1)$ element $x_n$ jest w drugim podzbiorze. Zatem minimum
+różnicy po wszystkich podziałach jest równe minimum po podziałach z $x_n \in S_2$, a te
+z lematu \ref{lem:bijekcja} są dokładnie podziałami odpowiadającymi przeglądanym maskom.
+Dla każdej maski algorytm liczy dokładną różnicę (arytmetyka bez błędów zaokrągleń)
+i zachowuje niezmiennik: po rozpatrzeniu masek $0, \ldots, b$ wartość $\Delta_{\min}$ jest
+najmniejszą różnicą wśród nich, a $b_{\min}$ ją realizuje. Przerwanie pętli przy
+$\Delta_{\min} = 0$ niczego nie psuje, bo różnica nie może być ujemna. Po zakończeniu pętli
+$\Delta_{\min} = \Delta^*$. Odpowiedź TAK wynika z równoważności $\Delta^* = 0 \iff$ istnieje
+równy podział.
+\end{proof}
+
+\subsection{Złożoność}
+
+Przypadek pesymistyczny zachodzi, gdy równy podział nie istnieje (np.\ suma jest nieparzysta),
+bo wtedy pętla nie jest przerywana i przegląda wszystkie $2^{n-1}$ masek. Dla każdej maski
+wykonujemy $n - 1$ testów bitów i co najwyżej $n - 1$ dodawań, jedno podwojenie, jedno
+porównanie i jedno odejmowanie, każde w czasie $\Theta(L)$. Policzenie $\sumS$, odtworzenie
+podziału i zapis wyniku (sortowanie, rozdział \ref{sec:program}) kosztują
+$\Oh(n \log n \cdot L)$. Zatem
+\[
+  T_{\text{dokł}}(n, L) = \Theta\bigl(2^{n-1} \cdot n \cdot L\bigr) = \Theta\bigl(2^n \cdot n \cdot L\bigr),
+\]
+a pamięć to $\Oh(nL)$ (same dane i kilka liczb pomocniczych). Względem rozmiaru zadania
+$R(S) \ge n$ jest to złożoność wykładnicza, zgodnie z oczekiwaniem dla problemu NP-zupełnego.
+
+\begin{uwaga}
+Sumę maski można by aktualizować przyrostowo (np.\ w kolejności kodu Graya, gdzie sąsiednie
+maski różnią się jednym bitem), co usuwa czynnik $n$. Wybraliśmy prostsze liczenie sumy od
+nowa, bo nie zmienia to wykładniczego charakteru algorytmu, a ułatwia dowód poprawności.
+\end{uwaga}
+
+%=====================================================================
+\section{Algorytm aproksymacyjny}
+%=====================================================================
+
+\subsection{Sprowadzenie do sumy podzbioru}
+
+Niech $t = \lfloor \sumS(S)/2 \rfloor$. Dla dowolnego podziału mniejsza z sum, oznaczmy ją $s$,
+spełnia $s \le t$, a różnica wynosi $\Delta = \sumS(S) - 2s$. Zatem minimalizacja różnicy jest
+równoważna maksymalizacji sumy podzbioru $S_1$ przy ograniczeniu $\sumS(S_1) \le t$. Jest to
+optymalizacyjna wersja problemu sumy podzbioru, dla której znany jest w pełni wielomianowy
+schemat aproksymacji \cite{ibarra}, \cite[rozdz.~35.5]{clrs}. Oznaczmy
+\[
+  \mathrm{OPT} = \max\{\sumS(A) : A \subseteq S,\ \sumS(A) \le t\}, \qquad
+  \Delta^* = \sumS(S) - 2\,\mathrm{OPT}.
+\]
+
+\subsection{Metoda list i przycinanie}
+
+Niech $P_i$ oznacza zbiór wszystkich sum podzbiorów $\{x_1, \ldots, x_i\}$ nie większych niż
+$t$. Zachodzi $P_0 = \{0\}$ oraz $P_i = \bigl(P_{i-1} \cup (P_{i-1} + x_i)\bigr) \cap [0, t]$,
+gdzie $P + x = \{p + x : p \in P\}$. Przechowując $P_i$ jako listę posortowaną rosnąco,
+każdy krok to scalenie dwóch list posortowanych, a $\mathrm{OPT} = \max P_n$. Ta metoda jest
+dokładna, ale $|P_i|$ może wynosić nawet $\min(2^i, t+1)$, czyli wykładniczo wiele względem
+$R(S)$.
+
+Pomysł FPTAS polega na \emph{przycinaniu} list: jeżeli dwie wartości są względnie bliskie,
+zachowujemy tylko mniejszą z nich, bo jest dobrym przybliżeniem większej. Dla parametru
+$\delta > 0$ przycięcie listy rosnącej $y_1 < y_2 < \cdots < y_r$ polega na przejściu od
+lewej i zachowaniu $y_j$ tylko wtedy, gdy
+\[
+  y_j > z \cdot (1 + \delta),
+\]
+gdzie $z$ jest ostatnim dotąd zachowanym elementem (pierwszy element zachowujemy zawsze).
+Każdy usunięty $y$ ma więc zachowanego reprezentanta $z$ spełniającego
+$\frac{y}{1+\delta} \le z \le y$.
+
+\paragraph{Wybór $\delta$ w arytmetyce całkowitej.} Dla zadanego $\eps \in (0, 1]$ bierzemy
+$m = \lceil 2n/\eps \rceil$ i $\delta = 1/m \le \eps/(2n)$. Warunek zachowania
+$y > z(1 + 1/m)$ jest równoważny warunkowi
+\[
+  y \cdot m > z \cdot (m + 1),
+\]
+który sprawdzamy dokładnie: dwoma mnożeniami przez liczbę $\le 10^9$ i porównaniem
+(program odrzuca $\eps$ tak małe, że $m + 1 > 10^9$). Iloczyn $z(m+1)$ obliczamy tylko wtedy,
+gdy zmienia się ostatni zachowany element.
+
+\paragraph{Odtwarzanie podziału.} Każdy element listy $L_i$ pamięta 32-bitowy zapis
+pochodzenia: indeks elementu listy $L_{i-1}$, z którego powstał, oraz bit mówiący, czy dodano
+$x_i$. Idąc od największego elementu $L_n$ wstecz, odczytujemy, które elementy należą do $S_1$.
+
+\begin{algorithm}[H]
+\caption{FPTAS (\texttt{aproksymacyjny.exe})}\label{alg:fptas}
+\begin{algorithmic}[1]
+\Require multizbiór $S = \{x_1, \ldots, x_n\}$, dokładność $\eps \in (0, 1]$
+\Ensure podział $(S_1, S_2)$ i jego różnica
+\State $t \gets \lfloor \sumS(S)/2 \rfloor$, \quad $m \gets \lceil 2n / \eps \rceil$
+\State $L_0 \gets \langle 0 \rangle$
+\For{$i = 1, \ldots, n$}
+  \State $L_i \gets \langle\,\rangle$
+  \For{każdy $y$ z listy $L_{i-1}$ scalonej z $L_{i-1} + x_i$, rosnąco, z pominięciem $y > t$}
+    \If{$L_i$ jest pusta \textbf{lub} $y \cdot m > \mathrm{ostatni}(L_i) \cdot (m+1)$}
+      \State dopisz $y$ do $L_i$ wraz z zapisem pochodzenia
+    \EndIf
+  \EndFor
+\EndFor
+\State $z^* \gets \mathrm{ostatni}(L_n)$ \Comment{największy element}
+\State odtwórz $S_1$ z zapisów pochodzenia, $S_2 \gets S \setminus S_1$
+\State \Return $(S_1, S_2)$, $\Delta = \sumS(S) - 2z^*$; TAK wtedy i tylko wtedy, gdy $\Delta = 0$
+\end{algorithmic}
+\end{algorithm}
+
+Elementy $L_{i-1} + x_i$ obliczamy na bieżąco podczas scalania. Lista ta jest rosnąca, więc
+pierwszy jej element większy od $t$ kończy jej przeglądanie. Duplikaty są usuwane przez sam
+warunek przycinania (dla $y = z$ warunek nie zachodzi).
+
+\subsection{Poprawność}
+
+\begin{lemat}[realizowalność]\label{lem:realizowalnosc}
+Każdy element $z \in L_i$ jest sumą pewnego podzbioru $\{x_1, \ldots, x_i\}$ i $z \le t$,
+czyli $L_i \subseteq P_i$. Podzbiór ten jest wyznaczony przez zapisy pochodzenia.
+\end{lemat}
+
+\begin{proof}
+Indukcja po $i$. Dla $i = 0$: $L_0 = \{0\}$, suma podzbioru pustego. Krok: element $L_i$
+pochodzi albo z elementu $z' \in L_{i-1}$ (zapis: indeks $z'$, bez $x_i$), albo jest równy
+$z' + x_i$ (zapis: indeks $z'$, z $x_i$). Z założenia indukcyjnego $z'$ jest sumą podzbioru
+$A' \subseteq \{x_1, \ldots, x_{i-1}\}$ odtwarzanego z zapisów, więc $z$ jest sumą $A'$ lub
+$A' \cup \{x_i\}$. Elementy większe od $t$ nie trafiają do listy.
+\end{proof}
+
+\begin{lemat}[przybliżenie]\label{lem:przyblizenie}
+Dla każdego $i$ i każdego $y \in P_i$ istnieje $z \in L_i$ takie, że
+\[
+  \frac{y}{(1+\delta)^i} \le z \le y .
+\]
+\end{lemat}
+
+\begin{proof}
+Indukcja po $i$. Dla $i = 0$ mamy $P_0 = L_0 = \{0\}$. Niech $y \in P_i$, $i \ge 1$. Wtedy
+$y \in P_{i-1}$ albo $y = y' + x_i$ dla pewnego $y' \in P_{i-1}$.
+
+\emph{Przypadek $y \in P_{i-1}$.} Z założenia istnieje $z' \in L_{i-1}$,
+$y/(1+\delta)^{i-1} \le z' \le y \le t$. Wartość $z'$ występuje w liście scalonej. Jeśli
+została zachowana, bierzemy $z = z'$. Jeśli została usunięta, to ostatni zachowany element
+$z$ spełnia $z \le z' \le z(1+\delta)$. W obu przypadkach $z \le z' \le y$ oraz
+$z \ge z'/(1+\delta) \ge y/(1+\delta)^i$.
+
+\emph{Przypadek $y = y' + x_i$.} Z założenia istnieje $z' \in L_{i-1}$,
+$y'/(1+\delta)^{i-1} \le z' \le y'$. Wtedy $z' + x_i \le y \le t$, więc $z' + x_i$ występuje
+w liście scalonej, a ponadto
+$z' + x_i \ge y'/(1+\delta)^{i-1} + x_i \ge (y' + x_i)/(1+\delta)^{i-1} = y/(1+\delta)^{i-1}$.
+Tak jak w poprzednim przypadku istnieje zachowany $z$ z
+$(z'+x_i)/(1+\delta) \le z \le z' + x_i \le y$, skąd $z \ge y/(1+\delta)^i$.
+\end{proof}
+
+\begin{twierdzenie}[gwarancja aproksymacji]\label{tw:gwarancja}
+Dla $\eps \in (0,1]$ wartość $z^*$ zwracana przez algorytm \ref{alg:fptas} spełnia
+\[
+  \frac{\mathrm{OPT}}{1 + \eps} \le z^* \le \mathrm{OPT} .
+\]
+\end{twierdzenie}
+
+\begin{proof}
+Z lematu \ref{lem:realizowalnosc} $z^* \in P_n$, więc $z^* \le \mathrm{OPT}$. Ponieważ
+$\mathrm{OPT} \in P_n$, z lematu \ref{lem:przyblizenie} istnieje $z \in L_n$ z
+$z \ge \mathrm{OPT}/(1+\delta)^n$, a $z^* = \max L_n \ge z$. Wystarczy pokazać
+$(1+\delta)^n \le 1 + \eps$. Z $\delta \le \eps/(2n)$ i nierówności $1 + x \le e^x$ mamy
+$(1+\delta)^n \le e^{\eps/2}$. Dla $0 \le x \le 1$ zachodzi $e^x \le 1 + x + x^2$
+\cite[rozdz.~3.2]{clrs}, więc
+$e^{\eps/2} \le 1 + \eps/2 + \eps^2/4 \le 1 + \eps$ dla $\eps \le 2$.
+\end{proof}
+
+\begin{wniosek}\label{wn:roznica}
+Różnica podziału zwróconego przez algorytm \ref{alg:fptas} spełnia
+\[
+  \Delta^* \le \Delta = \sumS(S) - 2z^* \le \Delta^* + \frac{\eps}{1+\eps}\,\sumS(S) < \Delta^* + \eps \cdot \sumS(S).
+\]
+\end{wniosek}
+
+\begin{proof}
+$\Delta - \Delta^* = 2(\mathrm{OPT} - z^*) \le 2\,\mathrm{OPT}\bigl(1 - \frac{1}{1+\eps}\bigr)
+= \frac{2\eps}{1+\eps}\mathrm{OPT}$, a $\mathrm{OPT} \le \sumS(S)/2$.
+\end{proof}
+
+\paragraph{Znaczenie odpowiedzi TAK i NIE.} Jeżeli algorytm znajdzie podział o różnicy $0$,
+to podział ten jest dowodem i odpowiedź TAK jest zawsze prawdziwa (lemat
+\ref{lem:realizowalnosc}). Odpowiedź NIE oznacza tylko, że algorytm nie znalazł równego
+podziału. Równy podział mógł zostać zgubiony przez przycinanie. Nie jest to wada tej
+konkretnej metody: gdyby algorytm wielomianowy zawsze znajdował $\Delta = 0$, gdy
+$\Delta^* = 0$, rozstrzygałby problem NP-zupełny. Z tego samego powodu gwarancja dotyczy
+sumy $z^*$ (iloraz $\mathrm{OPT}/z^*$) i błędu względem $\sumS(S)$, a nie ilorazu
+$\Delta / \Delta^*$, którego nie da się ograniczyć, gdy $\Delta^* = 0$.
+
+\subsection{Złożoność}
+
+\begin{lemat}[długość listy]\label{lem:dlugosc}
+Jeżeli $t \ge 1$, to dla każdego $i$
+\[
+  |L_i| \le \log_{1+\delta} t + 2 \le 2m \ln t + 2 = \Oh\!\left(\frac{n}{\eps} \ln t\right).
+\]
+\end{lemat}
+
+\begin{proof}
+Niech $L_i = \langle z_0 < z_1 < \cdots < z_r \rangle$. Element $0$ należy do każdej listy
+i jest najmniejszy, więc $z_0 = 0$, a $z_1 \ge 1$. Z warunku przycinania
+$z_{j} > (1+\delta) z_{j-1}$ dla $j \ge 2$, zatem $t \ge z_r > (1+\delta)^{r-1} z_1 \ge
+(1+\delta)^{r-1}$, czyli $r - 1 < \log_{1+\delta} t$ i $|L_i| = r + 1 < \log_{1+\delta} t + 2$.
+Dalej $\log_{1+\delta} t = \ln t / \ln(1+\delta)$ i $\ln(1 + \delta) \ge \delta/(1+\delta)
+\ge \delta/2$ dla $\delta \le 1$, więc $\log_{1+\delta} t \le 2 \ln t/\delta = 2m \ln t$.
+Wreszcie $m \le 2n/\eps + 1$. (Dla $t = 0$ każda lista to $\langle 0 \rangle$.)
+\end{proof}
+
+Ponieważ $t < 10^{9(L-1)}$, mamy $\ln t < 9L \ln 10 = \Oh(L)$, więc
+$|L_i| = \Oh(nL/\eps)$. Ponadto zawsze $|L_i| \le \min(2^i, t + 1)$.
+
+\begin{twierdzenie}[złożoność czasowa i pamięciowa]
+Pesymistyczny czas działania algorytmu \ref{alg:fptas} wynosi
+\[
+  T_{\text{FPTAS}}(n, L, \eps) = \Oh\!\left(\frac{n^2 L^2}{\eps}\right),
+\]
+a pamięć $\Oh(n^2 L/\eps)$ słów na zapisy pochodzenia i $\Oh(nL^2/\eps)$ limbów na dwie
+bieżące listy.
+\end{twierdzenie}
+
+\begin{proof}
+W kroku $i$ scalanie przegląda co najwyżej $2|L_{i-1}|$ elementów. Dla każdego wykonujemy
+stałą liczbę operacji na dużych liczbach (dodanie $x_i$, co najwyżej dwa porównania, jedno
+mnożenie przez $m$, ewentualnie kopiowanie i mnożenie przez $m+1$), każdą w czasie
+$\Theta(L)$. Krok kosztuje więc $\Oh(|L_{i-1}| \cdot L) = \Oh(nL^2/\eps)$, a $n$ kroków
+$\Oh(n^2L^2/\eps)$. Pozostałe części (suma, połowa, odtworzenie w $\Oh(n)$, sortowanie przy
+zapisie w $\Oh(n \log n \cdot L)$) są asymptotycznie mniejsze, bo $\log n = \Oh(L)$ i
+$n \log n = \Oh(n^2/\eps)$. Zapisów pochodzenia jest $\sum_i |L_i| = \Oh(n^2L/\eps)$,
+a w danej chwili trzymamy wartości tylko dwóch list po $\Oh(nL/\eps)$ liczb o $L$ limbach.
+\end{proof}
+
+Złożoność jest wielomianowa względem rozmiaru zadania $R(S)$ (bo $n, L = \Oh(R(S))$) oraz
+względem $1/\eps$. Algorytm jest więc w pełni wielomianowym schematem aproksymacji (FPTAS).
+Bez przycinania ta sama metoda miałaby czas $\Oh(n \cdot \min(2^n, t) \cdot L)$, czyli
+wykładniczy względem $R(S)$.
+
+\begin{uwaga}
+Domyślnie przyjmujemy $\eps = 0{,}01$, co gwarantuje $z^* \ge \mathrm{OPT}/1{,}01$.
+Użytkownik może podać inną wartość z przedziału $(0, 1]$ jako trzeci argument programu.
+Mniejsze $\eps$ daje dokładniejszy wynik kosztem czasu proporcjonalnego do $1/\eps$.
+\end{uwaga}
+
+%=====================================================================
+\section{Opis techniczny programu}\label{sec:program}
+%=====================================================================
+
+\subsection{Struktura}
+
+Rozwiązanie składa się z dwóch programów konsolowych w języku C (standard C11), bez bibliotek
+zewnętrznych:
+\begin{itemize}[nosep]
+  \item \texttt{Exe\textbackslash dokladny.exe}: algorytm \ref{alg:dokladny},
+  \item \texttt{Exe\textbackslash aproksymacyjny.exe}: algorytm \ref{alg:fptas}.
+\end{itemize}
+Kod źródłowy (folder \texttt{Source}):
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+plik & zawartość \\
+\midrule
+\texttt{common/bignum.c, .h} & arytmetyka dużych liczb \\
+\texttt{common/instance.c, .h} & wczytanie i sprawdzenie pliku wejściowego \\
+\texttt{common/output.c, .h} & sortowanie i zapis pliku wynikowego \\
+\texttt{common/timer.h} & pomiar czasu (\texttt{QueryPerformanceCounter}) \\
+\texttt{dokladny/main.c} & algorytm dokładny i obsługa argumentów \\
+\texttt{aproksymacyjny/main.c} & FPTAS i obsługa argumentów \\
+\texttt{Podzial.sln}, \texttt{*.vcxproj} & projekt Visual Studio \\
+\texttt{build.bat} & kompilacja z wiersza poleceń \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Kompilacja}
+
+Wymagane jest Visual Studio 2022 lub nowsze z pakietem ,,Programowanie aplikacji klasycznych
+w C++'' (kompilator MSVC). Do wyboru:
+\begin{enumerate}[nosep]
+  \item uruchomić \texttt{Source\textbackslash build.bat} (sam odnajduje kompilator), albo
+  \item otworzyć \texttt{Source\textbackslash Podzial.sln}, wybrać konfigurację
+        \emph{Release x64} i polecenie \emph{Kompiluj rozwiązanie}.
+\end{enumerate}
+Pliki wykonywalne trafiają do folderu \texttt{Exe}. Programy są kompilowane z biblioteką
+uruchomieniową C dołączoną statycznie (\texttt{/MT}), więc zależą wyłącznie od systemowej
+biblioteki \mbox{\texttt{KERNEL32.dll}} i~działają w systemie Windows bez zainstalowanego kompilatora.
+
+\subsection{Uruchomienie}
+
+Z konsoli (cmd lub PowerShell):
+\begin{verbatim}
+dokladny.exe        <plik_wejsciowy> <k>
+aproksymacyjny.exe  <plik_wejsciowy> <k> [eps]
+\end{verbatim}
+gdzie \texttt{k} to liczba podzbiorów (ta wersja obsługuje tylko $k = 2$), a \texttt{eps}
+to opcjonalna dokładność z przedziału $(0,1]$, domyślnie $0{,}01$. Przykład:
+\begin{verbatim}
+cd Exe
+aproksymacyjny.exe ..\Examples\TAiO_example_1.txt 2
+\end{verbatim}
+Na konsolę dla każdego zbioru wypisywane jest TAK lub NIE, różnica sum i czas obliczeń
+samego algorytmu.
+
+\subsection{Format danych}
+
+\paragraph{Wejście} (format wspólny dla zespołów): pierwszy wiersz zawiera liczbę zbiorów,
+każdy kolejny wiersz jeden zbiór, liczby naturalne rozdzielone spacją. Program akceptuje
+dowolnie długie liczby, zera wiodące, końce wierszy Windows i Unix oraz puste wiersze
+(pomijane). Błędy (znak niebędący cyfrą, brak pliku, mniej zbiorów niż zapowiedziano)
+są zgłaszane z numerem wiersza.
+
+\paragraph{Wyjście} zapisywane jest do pliku, którego nazwa powstaje przez zamianę końcówki
+\texttt{.txt} na \texttt{\_output.txt}, w folderze pliku wejściowego. Pierwsza linia zawiera
+liczbę zbiorów i $k$. Dla każdego zbioru (poprzedzonego pustą linią): linia z sumą i elementami
+w kolejności z wejścia, $k$ linii z sumą i elementami podzbiorów, linia z różnicą. Elementy
+w podzbiorze są uporządkowane nierosnąco, a podzbiory leksykograficznie nierosnąco (najpierw
+największe elementy, potem drugie co do wielkości itd.). Gdy jeden podzbiór jest początkiem
+drugiego, dłuższy uznajemy za większy, zgodnie ze zwykłym porządkiem leksykograficznym.
+Sortowanie wykonuje \texttt{qsort} z porównaniem dużych liczb, w czasie $\Oh(n \log n \cdot L)$.
+
+%=====================================================================
+\section{Testy}\label{sec:testy}
+%=====================================================================
+
+\subsection{Środowisko i metodyka}
+
+Pomiary wykonano na komputerze z procesorem Intel Core i7-8700 (3,2 GHz), 16 GB RAM,
+Windows 10, programy skompilowane w konfiguracji Release (\texttt{/O2}). Czas mierzymy
+wewnątrz programu, obejmuje sam algorytm (bez wczytywania i zapisu pliku). Każdy punkt
+to średnia z trzech losowych zbiorów (podajemy też maksimum). Dla algorytmu dokładnego
+używamy zbiorów o nieparzystej sumie, dla których równy podział nie istnieje, więc
+algorytm przegląda wszystkie maski: jest to przypadek pesymistyczny. Skrypty generujące dane,
+wykonujące pomiary i rysujące wykresy oraz surowe wyniki w plikach CSV są dołączone
+do kodu (folder \texttt{dev}).
+
+\subsection{Poprawność}
+
+Napisaliśmy niezależny walidator (w Pythonie, z arytmetyką dowolnej precyzji), który dla
+pliku wejściowego i wynikowego sprawdza: format, zgodność elementów i sum, to, że podzbiory
+tworzą podział zbioru, uporządkowanie elementów i podzbiorów oraz wartość różnicy. Dla par
+wyników obu programów sprawdza dodatkowo, że wynik aproksymacji nie jest lepszy od optimum
+i że spełniona jest gwarancja z twierdzenia \ref{tw:gwarancja}. Testy objęły 240 losowych
+plików (po 4 zbiory, $n$ od 1 do 22, liczby do 30 cyfr, $\eps \in \{1;\ 0{,}3;\ 0{,}01\}$),
+wszystkie przykłady z folderu \texttt{Examples} oraz przypadki brzegowe (jeden element,
+same zera, zera wiodące, liczby na granicy $10^9$, błędne dane). Wszystkie testy zakończyły się
+powodzeniem.
+
+\subsection{Algorytm dokładny}
+
+\begin{figure}[H]
+\centering
+\includegraphics{fig/dokladny_n.pdf}
+\caption{Algorytm dokładny: czas w zależności od $n$ (skala logarytmiczna, liczby 6-cyfrowe,
+przypadek pesymistyczny).}\label{fig:dokladny_n}
+\end{figure}
+
+Na rysunku \ref{fig:dokladny_n} punkty układają się na prostej w skali logarytmicznej,
+zgodnie z modelem $c \cdot n \cdot 2^n$. Dla większych $n$ czas rośnie średnio
+$\dokladnyIloraz$ raza przy zwiększeniu $n$ o jeden (model przewiduje $2(n+1)/n \approx 2{,}1$).
+Dla $n = \dokladnyMaxN$ obliczenia trwają około $\dokladnyMaxT$~s, a każdy kolejny element
+podwaja czas, więc algorytm dokładny jest praktyczny tylko do około 30 elementów.
+
+\begin{figure}[H]
+\centering
+\includegraphics{fig/dokladny_cyfry.pdf}
+\caption{Algorytm dokładny: czas w zależności od szerokości liczb $L$ przy $n = 20$.}\label{fig:dokladny_cyfry}
+\end{figure}
+
+Rysunek \ref{fig:dokladny_cyfry} potwierdza liniową zależność czasu od $L$, czyli od kosztu
+pojedynczej operacji na dużych liczbach.
+
+\subsection{Algorytm aproksymacyjny}
+
+\begin{figure}[H]
+\centering
+\includegraphics{fig/fptas_n.pdf}
+\caption{FPTAS: czas w zależności od $n$ (skala log-log, liczby 20-cyfrowe, $\eps = 0{,}01$).}\label{fig:fptas_n}
+\end{figure}
+
+Na rysunku \ref{fig:fptas_n} dopasowany wykładnik (dla $n \ge 100$) wynosi $\fptasWykN$.
+Dla małych $n$ czas rośnie szybciej, bo w pierwszych krokach listy są ograniczone przez $2^i$,
+a nie przez przycinanie. Analiza przewiduje $\Oh(n^2)$ przy stałych $L$ i $\eps$. Dokładniej,
+z dowodu lematu \ref{lem:dlugosc} długość listy to około $m \ln(t / z_1)$, gdzie $z_1$ to
+najmniejszy niezerowy element listy, a iloraz $t/z_1$ rośnie z $n$ (suma rośnie liniowo,
+a najmniejszy element maleje), co daje dodatkowy wolno rosnący czynnik. Pozostałą nadwyżkę
+tłumaczymy pamięcią: dla dużych $n$ listy mają miliony elementów, a zapisy pochodzenia setki
+megabajtów, więc przestają mieścić się w pamięci podręcznej procesora. Dla $n = \fptasMaxN$
+czas wynosi około $\fptasMaxT$~s.
+
+\begin{figure}[H]
+\centering
+\includegraphics{fig/fptas_eps.pdf}
+\caption{FPTAS: czas w zależności od $1/\eps$ (skala log-log, $n = 100$, liczby 20-cyfrowe).}\label{fig:fptas_eps}
+\end{figure}
+
+Zależność od $1/\eps$ (rysunek \ref{fig:fptas_eps}) jest bliska liniowej: dopasowany wykładnik
+wynosi $\fptasWykEps$, zgodnie z oszacowaniem $\Oh(1/\eps)$ długości list.
+
+\begin{figure}[H]
+\centering
+\includegraphics{fig/fptas_cyfry.pdf}
+\caption{FPTAS: czas w zależności od liczby cyfr elementów $D$ (skala log-log, $n = 100$, $\eps = 0{,}01$).}\label{fig:fptas_cyfry}
+\end{figure}
+
+Dla długich liczb (rysunek \ref{fig:fptas_cyfry}) dopasowany wykładnik wynosi
+$\fptasWykCyfry$, czyli czas rośnie w przybliżeniu liniowo z $L$, a nie jak $L^2$.
+Oszacowanie $\Oh(n^2L^2/\eps)$ jest pesymistyczne: jeden czynnik $L$ pochodzi z kosztu
+operacji i jest zawsze obecny, drugi z ograniczenia $|L_i| \le 2m\ln t$, w którym
+przyjmujemy $z_1 \ge 1$. W danych losowych o równej długości najmniejszy niezerowy element
+listy jest rzędu $10^D/n$, więc iloraz $t/z_1$, a z nim długość list, nie zależy od $D$.
+Sprawdziliśmy też zbiory, w których rzędy wielkości elementów są rozłożone od $1$ do $10^D$:
+czas był wtedy jeszcze mniejszy, bo sumy są zdominowane przez największe elementy. Dla
+krótkich liczb (3 cyfry) listy są dodatkowo ograniczone przez $t + 1$, czyli przez liczbę
+możliwych wartości, i czas jest wyraźnie mniejszy.
+
+\subsection{Jakość aproksymacji}
+
+Tabela \ref{tab:tak} dotyczy zbiorów (po 30 dla każdej długości liczb, $n = 20$), dla których
+równy podział na pewno istnieje (generator buduje drugą połowę z sumy pierwszej). Podajemy,
+ile razy FPTAS znalazł równy podział, oraz błąd względny $\Delta/\sumS(S)$.
+
+\begin{table}[H]
+\centering
+\input{gen/jakosc_tak.tex}
+\caption{Zbiory z równym podziałem ($n = 20$): skuteczność FPTAS i błąd względny.}\label{tab:tak}
+\end{table}
+
+Dla liczb 2-cyfrowych i $\eps \le 0{,}01$ krok przycinania $1 + \delta$ jest tak mały, że
+kolejne możliwe sumy (liczby całkowite) nie są usuwane, i FPTAS zawsze znajduje równy podział.
+Dla liczb 4-cyfrowych udaje się to tylko przy $\eps = 0{,}001$, a dla liczb co najmniej
+8-cyfrowych prawie nigdy: algorytm odpowiada NIE, choć podział istnieje. Błąd względny
+$\Delta/\sumS(S)$ jest jednak kilkanaście do kilkudziesięciu razy mniejszy od gwarantowanego
+$\eps/(1+\eps)$ i maleje proporcjonalnie do $\eps$. Plik
+\texttt{Examples\textbackslash przyklad\_duze\_liczby.txt} ilustruje to samo zjawisko:
+dla liczb 40-cyfrowych algorytm dokładny znajduje równy podział, a FPTAS zwraca różnicę
+rzędu $10^{-4}$ sumy.
+
+\begin{table}[H]
+\centering
+\input{gen/jakosc_losowe.tex}
+\caption{Zbiory losowe ($n = 20$, liczby 12-cyfrowe, 30 zbiorów): porównanie z optimum
+z algorytmu dokładnego. Nadmiar to $(\Delta - \Delta^*)/\sumS(S)$.}\label{tab:losowe}
+\end{table}
+
+Tabela \ref{tab:losowe} porównuje wynik FPTAS z optimum na zbiorach losowych. Gwarancja
+z twierdzenia \ref{tw:gwarancja} była spełniona we wszystkich przypadkach, a rzeczywisty
+nadmiar jest kilkanaście do kilkudziesięciu razy mniejszy od ograniczenia z wniosku
+\ref{wn:roznica}. Optimum (dla 12-cyfrowych liczb zwykle bardzo małe w stosunku do sumy)
+nie zostało osiągnięte w żadnym przypadku, co jest zgodne z obserwacjami z tabeli \ref{tab:tak}.
+
+\subsection{Tabele czasów}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{minipage}[t]{0.32\textwidth}\centering
+\input{gen/dokladny_n.tex}\\[4pt]
+(a) algorytm dokładny
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\input{gen/fptas_n.tex}\\[4pt]
+(b) FPTAS, $\eps = 0{,}01$
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\input{gen/fptas_eps.tex}\\[4pt]
+(c) FPTAS, $n = 100$
+\end{minipage}
+\caption{Zmierzone czasy w milisekundach: (a) dane do rysunku \ref{fig:dokladny_n},
+(b) do rysunku \ref{fig:fptas_n}, (c) do rysunku \ref{fig:fptas_eps}.}
+\end{table}
+
+%=====================================================================
+\section{Wnioski}
+%=====================================================================
+
+\begin{enumerate}
+  \item Problem podziału jest NP-zupełny, więc dokładne rozwiązanie wymaga (o ile
+        $\mathrm{P} \neq \mathrm{NP}$) czasu wykładniczego. Nasz algorytm dokładny ma
+        złożoność $\Theta(2^n \cdot n \cdot L)$ i w pomiarach czas podwaja się z każdym
+        elementem. Jest praktyczny do około 30 elementów, niezależnie od wielkości liczb.
+  \item Algorytm aproksymacyjny (FPTAS z przycinaniem list) działa w czasie
+        $\Oh(n^2 L^2/\eps)$, wielomianowym względem rozmiaru zadania i $1/\eps$. Pomiary
+        potwierdzają liniową zależność od $1/\eps$ i w przybliżeniu kwadratową od $n$, a od
+        długości liczb czas rośnie w praktyce wolniej, niż mówi oszacowanie pesymistyczne.
+        Algorytm pozwala przetwarzać zbiory setek elementów o dowolnie długich liczbach.
+  \item Gwarancja FPTAS dotyczy sumy podzbioru: $z^* \ge \mathrm{OPT}/(1+\eps)$, co
+        przekłada się na błąd różnicy mniejszy niż $\eps \cdot \sumS(S)$. W testach
+        rzeczywisty błąd był wielokrotnie mniejszy od gwarantowanego.
+  \item Odpowiedź TAK z algorytmu aproksymacyjnego jest zawsze prawdziwa, a odpowiedź NIE nie
+        musi być. Dla długich liczb FPTAS niemal zawsze gubi równy podział, choć znajduje
+        podział bardzo bliski równemu. To nieuniknione: żaden algorytm wielomianowy nie może
+        (o ile $\mathrm{P} \neq \mathrm{NP}$) zawsze wykrywać równego podziału.
+  \item Koszt arytmetyki dużych liczb nie jest stały: każda operacja kosztuje $\Theta(L)$.
+        W algorytmie dokładnym daje to czynnik $L$, widoczny w pomiarach jako liniowy wzrost
+        czasu z długością liczb. W FPTAS oszacowanie zawiera czynnik $L^2$ (koszt operacji
+        i długość list), ale w testach dominował pierwszy z nich.
+  \item Ograniczeniem FPTAS w praktyce jest pamięć na zapisy pochodzenia, rzędu
+        $\Oh(n^2 L/\eps)$. Dla bardzo dużych $n$ i małych $\eps$ warto zwiększyć $\eps$.
+\end{enumerate}
+
+%=====================================================================
+\section{Udział członków zespołu}
+%=====================================================================
+
+\begin{center}
+\begin{tabular}{lp{8.8cm}r}
+\toprule
+osoba & zakres prac & udział \\
+\midrule
+Bartosz Jemielity & architektura programu, arytmetyka dużych liczb, wczytywanie i zapis
+plików, projekt Visual Studio i skrypt kompilacji, rozdziały 2 i 5 raportu & 34\% \\
+Patryk Kustra & algorytm dokładny i jego dowód, generator danych i walidator wyników,
+testy czasowe i jakościowe, wykresy, rozdziały 3, 6 i 7 raportu & 33\% \\
+Bartosz Łojek & algorytm aproksymacyjny (FPTAS), dowody poprawności i analiza złożoności,
+dowód NP-zupełności, rozdziały 1 i 4 raportu & 33\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%=====================================================================
+\begin{thebibliography}{9}
+%=====================================================================
+
+\bibitem{clrs}
+T.~H. Cormen, C.~E. Leiserson, R.~L. Rivest, C.~Stein,
+\emph{Wprowadzenie do algorytmów}, Wydawnictwo Naukowe PWN, Warszawa 2012
+(rozdz.~34.5.5: NP-zupełność problemu sumy podzbioru; rozdz.~35.5: w pełni wielomianowy
+schemat aproksymacji dla problemu sumy podzbioru).
+
+\bibitem{ibarra}
+O.~H. Ibarra, C.~E. Kim,
+\emph{Fast approximation algorithms for the knapsack and sum of subset problems},
+Journal of the ACM 22(4), 1975, s.~463 do 468.
+
+\bibitem{karp}
+R.~M. Karp,
+\emph{Reducibility among combinatorial problems},
+w: R.~E. Miller, J.~W. Thatcher (red.), Complexity of Computer Computations,
+Plenum Press, New York 1972, s.~85 do 103.
+
+\bibitem{garey}
+M.~R. Garey, D.~S. Johnson,
+\emph{Computers and Intractability: A Guide to the Theory of NP-Completeness},
+W.~H. Freeman, San Francisco 1979 (problem [SP12] PARTITION).
+
+\bibitem{knuth}
+D.~E. Knuth,
+\emph{Sztuka programowania, tom 2: Algorytmy seminumeryczne}, WNT, Warszawa 2002
+(rozdz.~4.3.1: klasyczne algorytmy arytmetyki wielokrotnej precyzji).
+
+\end{thebibliography}
+
+\end{document}

@@ -30,3 +30,6 @@ __pycache__/
 # Wyniki benchmarkow i paczka do oddania
 dev/bench_out/
 *.zip
+
+# Raport: PDF kopiowany do Doc
+dev/raport/raport.pdf
