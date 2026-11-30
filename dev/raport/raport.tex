@@ -327,13 +327,30 @@ nowa, bo nie zmienia to wykładniczego charakteru algorytmu, a ułatwia dowód p
 \section{Algorytm aproksymacyjny}
 %=====================================================================
 
+\subsection{Schemat aproksymacji}
+
+Algorytm dokładny ma czas wykładniczy, a z NP-zupełności wynika, że (o ile
+$\mathrm{P} \neq \mathrm{NP}$) wielomianowego algorytmu dokładnego nie ma. Rezygnujemy więc
+z optimum na rzecz wyniku z gwarantowanym błędem, którego wielkość wybiera użytkownik.
+
+\begin{definicja}[schemat aproksymacji, FPTAS]
+Niech $\mathrm{OPT}$ oznacza optymalną wartość dla problemu maksymalizacji.
+\emph{Schematem aproksymacji} nazywamy algorytm, który dla danych wejściowych i parametru
+$\eps > 0$ zwraca rozwiązanie o wartości $z$ spełniającej $\mathrm{OPT} \le (1 + \eps)\, z$.
+Schemat jest \emph{w pełni wielomianowy} (ang.\ \emph{fully polynomial-time approximation
+scheme}, w skrócie FPTAS), jeżeli jego czas działania jest wielomianowy zarówno względem
+rozmiaru danych, jak i względem $1/\eps$ \cite[rozdz.~35]{clrs}.
+\end{definicja}
+
+Im mniejsze $\eps$, tym lepszy wynik i dłuższy czas, ale czas rośnie tylko wielomianowo.
+
 \subsection{Sprowadzenie do sumy podzbioru}
 
 Niech $t = \lfloor \sumS(S)/2 \rfloor$. Dla dowolnego podziału mniejsza z sum, oznaczmy ją $s$,
 spełnia $s \le t$, a różnica wynosi $\Delta = \sumS(S) - 2s$. Zatem minimalizacja różnicy jest
 równoważna maksymalizacji sumy podzbioru $S_1$ przy ograniczeniu $\sumS(S_1) \le t$. Jest to
-optymalizacyjna wersja problemu sumy podzbioru, dla której znany jest w pełni wielomianowy
-schemat aproksymacji \cite{ibarra}, \cite[rozdz.~35.5]{clrs}. Oznaczmy
+optymalizacyjna wersja problemu sumy podzbioru (SUBSET-SUM), dla której znany jest FPTAS
+\cite{ibarra}, \cite[rozdz.~35.5]{clrs}. Oznaczmy
 \[
   \mathrm{OPT} = \max\{\sumS(A) : A \subseteq S,\ \sumS(A) \le t\}, \qquad
   \Delta^* = \sumS(S) - 2\,\mathrm{OPT}.
@@ -348,7 +365,7 @@ każdy krok to scalenie dwóch list posortowanych, a $\mathrm{OPT} = \max P_n$. 
 dokładna, ale $|P_i|$ może wynosić nawet $\min(2^i, t+1)$, czyli wykładniczo wiele względem
 $R(S)$.
 
-Pomysł FPTAS polega na \emph{przycinaniu} list: jeżeli dwie wartości są względnie bliskie,
+Pomysł tego schematu polega na \emph{przycinaniu} list: jeżeli dwie wartości są względnie bliskie,
 zachowujemy tylko mniejszą z nich, bo jest dobrym przybliżeniem większej. Dla parametru
 $\delta > 0$ przycięcie listy rosnącej $y_1 < y_2 < \cdots < y_r$ polega na przejściu od
 lewej i zachowaniu $y_j$ tylko wtedy, gdy
@@ -519,7 +536,8 @@ a w danej chwili trzymamy wartości tylko dwóch list po $\Oh(nL/\eps)$ liczb o 
 \end{proof}
 
 Złożoność jest wielomianowa względem rozmiaru zadania $R(S)$ (bo $n, L = \Oh(R(S))$) oraz
-względem $1/\eps$. Algorytm jest więc w pełni wielomianowym schematem aproksymacji (FPTAS).
+względem $1/\eps$, a twierdzenie o gwarancji daje $\mathrm{OPT} \le (1+\eps) z^*$. Algorytm
+spełnia więc definicję FPTAS.
 Bez przycinania ta sama metoda miałaby czas $\Oh(n \cdot \min(2^n, t) \cdot L)$, czyli
 wykładniczy względem $R(S)$.
 
@@ -579,7 +597,7 @@ Z konsoli (cmd lub PowerShell):
 dokladny.exe        <plik_wejsciowy> <k>
 aproksymacyjny.exe  <plik_wejsciowy> <k> [eps]
 \end{verbatim}
-gdzie \texttt{k} to liczba podzbiorów (ta wersja obsługuje tylko $k = 2$), a \texttt{eps}
+gdzie \texttt{k} to liczba podzbiorów (obsługiwane jest  tylko $k = 2$), a \texttt{eps}
 to opcjonalna dokładność z przedziału $(0,1]$, domyślnie $0{,}01$. Przykład:
 \begin{verbatim}
 cd Exe
@@ -590,7 +608,7 @@ samego algorytmu.
 
 \subsection{Format danych}
 
-\paragraph{Wejście} (format wspólny dla zespołów): pierwszy wiersz zawiera liczbę zbiorów,
+\paragraph{Wejście} pierwszy wiersz zawiera liczbę zbiorów,
 każdy kolejny wiersz jeden zbiór, liczby naturalne rozdzielone spacją. Program akceptuje
 dowolnie długie liczby, zera wiodące, końce wierszy Windows i Unix oraz puste wiersze
 (pomijane). Błędy (znak niebędący cyfrą, brak pliku, mniej zbiorów niż zapowiedziano)
@@ -600,9 +618,14 @@ są zgłaszane z numerem wiersza.
 \texttt{.txt} na \texttt{\_output.txt}, w folderze pliku wejściowego. Pierwsza linia zawiera
 liczbę zbiorów i $k$. Dla każdego zbioru (poprzedzonego pustą linią): linia z sumą i elementami
 w kolejności z wejścia, $k$ linii z sumą i elementami podzbiorów, linia z różnicą. Elementy
-w podzbiorze są uporządkowane nierosnąco, a podzbiory leksykograficznie nierosnąco (najpierw
-największe elementy, potem drugie co do wielkości itd.). Gdy jeden podzbiór jest początkiem
-drugiego, dłuższy uznajemy za większy, zgodnie ze zwykłym porządkiem leksykograficznym.
+w podzbiorze są uporządkowane nierosnąco, a podzbiory leksykograficznie nierosnąco: najpierw
+porównujemy największe elementy obu podzbiorów, przy równości drugie co do wielkości itd.,
+a podzbiór z większym elementem na pierwszej różniącej się pozycji wypisujemy wcześniej.
+Jeżeli elementy zgadzają się aż do końca krótszego podzbioru, wcześniej wypisujemy dłuższy
+(tak jak w słowniku ,,kot'' stoi przed ,,kotek'', więc przy kolejności malejącej ,,kotek''
+jest pierwsze). Na przykład dla $S = \{7, 3, 7, 3, 1\}$ i podziału na $\{7, 3\}$ oraz
+$\{7, 3, 1\}$ wypisujemy najpierw $7\ 3\ 1$, potem $7\ 3$. Tak samo dla jednego elementu
+podzbiór $\{x\}$ stoi przed pustym.
 Sortowanie wykonuje \texttt{qsort} z porównaniem dużych liczb, w czasie $\Oh(n \log n \cdot L)$.
 
 %=====================================================================
