@@ -82,7 +82,7 @@ def plot_dokladny_cyfry(macros):
         if xi < 40:
             continue  # male L leza zbyt blisko siebie
         plt.annotate(f"{int(xi)} cyfr", (Li, ti), textcoords="offset points", xytext=(4, -10), fontsize=7)
-    plt.xlabel("szerokość liczb $L$ (limby po 9 cyfr)")
+    plt.xlabel("szerokość liczb $L$ (bloki po 9 cyfr)")
     plt.ylabel("czas [ms]")
     plt.legend()
     plt.savefig(os.path.join(FIG, "dokladny_cyfry.pdf"))

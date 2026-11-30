@@ -68,7 +68,7 @@ gdzie $n$ to liczba elementów, a $L$ to długość zapisu liczb.
 
 \begin{definicja}
 \emph{Zbiorem} w tym projekcie nazywamy skończony multizbiór liczb naturalnych
-$S = \{x_1, x_2, \ldots, x_n\}$, czyli ciąg, w którym liczby mogą się powtarzać, a kolejność
+$S = \{x_1, x_2, \ldots, x_n\}$, w którym liczby mogą się powtarzać, a kolejność
 nie ma znaczenia dla treści problemu. Równoważnie można go traktować jako zbiór różnych liczb
 z wagami naturalnymi (krotnościami). Sumę elementów oznaczamy
 \[
@@ -82,23 +82,26 @@ z jego indeksem $i \in \{1, \ldots, n\}$.
 \begin{definicja}
 \emph{Podziałem} zbioru $S$ na dwa podzbiory nazywamy parę $(S_1, S_2)$ taką, że
 $S_1 \cup S_2 = S$ i $S_1 \cap S_2 = \emptyset$ (w sensie indeksów: każdy element należy do
-dokładnie jednego podzbioru). Podzbiory mogą być puste. \emph{Różnicą} podziału nazywamy
+dokładnie jednego podzbioru). Podzbiory mogą być puste (inaczej zbiór jednoelementowy nie
+miałby żadnego podziału). \emph{Różnicą} podziału nazywamy
 \[
   \Delta(S_1, S_2) = \bigl|\sumS(S_1) - \sumS(S_2)\bigr| .
 \]
 \end{definicja}
 
 Ponieważ $\sumS(S_2) = \sumS(S) - \sumS(S_1)$, mamy $\Delta(S_1,S_2) = |\sumS(S) - 2\sumS(S_1)|$.
-Różnica jest więc wyznaczona przez sam podzbiór $S_1$. Definicja jest zgodna z treścią zadania:
-dla $k = 2$ wyrażenie $\max_i \sumS(S_i) - \min_i \sumS(S_i)$ jest właśnie wartością
+Różnica jest więc wyznaczona przez sam podzbiór $S_1$. Dla $k = 2$ wyrażenie $\max_i \sumS(S_i) - \min_i \sumS(S_i)$ jest właśnie wartością
 bezwzględną różnicy dwóch sum.
 
 \subsection{Problem decyzyjny i optymalizacyjny}
 
-\begin{definicja}[problem PARTITION]
+\begin{definicja}[problem podziału]
 Dla danego zbioru $S$ rozstrzygnąć, czy istnieje podział $(S_1, S_2)$ o różnicy $0$, czyli
 taki, że $\sumS(S_1) = \sumS(S_2)$. Odpowiedź ,,TAK'' uzupełniamy przykładowym podziałem.
 \end{definicja}
+
+W literaturze \cite{karp,garey} ten problem występuje pod angielską nazwą PARTITION i tak
+będziemy go dalej oznaczać.
 
 \begin{definicja}[wersja optymalizacyjna]
 Dla danego zbioru $S$ znaleźć podział o najmniejszej możliwej różnicy
@@ -106,13 +109,12 @@ $\Delta^* = \min_{(S_1,S_2)} \Delta(S_1, S_2)$.
 \end{definicja}
 
 Wersja optymalizacyjna jest ogólniejsza: odpowiedź na problem decyzyjny to ,,TAK'' wtedy
-i tylko wtedy, gdy $\Delta^* = 0$. Oba nasze programy rozwiązują wersję optymalizacyjną,
-a odpowiedź TAK lub NIE wyprowadzają z otrzymanej różnicy.
+i tylko wtedy, gdy $\Delta^* = 0$. 
 
 \subsection{Rozmiar zadania}\label{sec:rozmiar}
 
 Złożoność algorytmu wyrażamy względem rozmiaru danych wejściowych. Liczby mogą być dowolnie
-duże (przykład od prowadzącego zawiera liczbę $3141592653589793238462643$), więc rozmiarem
+duże, więc rozmiarem
 zadania nie może być sama liczba elementów: zapis jednej liczby może mieć dowolnie wiele cyfr.
 
 \begin{definicja}[funkcja rozmiaru zadania]
@@ -121,13 +123,13 @@ Rozmiarem zadania $S$ nazywamy długość jego zapisu dziesiętnego
   R(S) = \sum_{i=1}^{n} \operatorname{len}(x_i),
   \qquad \operatorname{len}(x) = \max\bigl(1, \lfloor \log_{10} x \rfloor + 1\bigr),
 \]
-czyli łączną liczbę cyfr wszystkich elementów (separatory dają tylko czynnik stały). Dodatkowo
+czyli łączną liczbę cyfr wszystkich elementów. Dodatkowo
 używamy dwóch parametrów pomocniczych: liczby elementów $n$ oraz długości najdłuższej liczby
 $D = \max_i \operatorname{len}(x_i)$.
 \end{definicja}
 
 Zachodzi $n \le R(S)$ i $D \le R(S)$. W programie wszystkie liczby jednego zbioru są
-zapisywane w tej samej szerokości $L$ ,,cyfr'' w systemie o podstawie $10^9$ (rozdział
+zapisywane w tej samej szerokości $L$ bloków po 9 cyfr dziesiętnych (rozdział
 \ref{sec:bignum}), przy czym
 \[
   L = \left\lceil \frac{D + \operatorname{len}(n)}{9} \right\rceil + 1 = \Oh(D + \log n) = \Oh(R(S)).
@@ -138,6 +140,16 @@ $\sumS(S)$ nie jest wielomianowa względem $R(S)$, bo $\sumS(S)$ może być rzę
 
 \subsection{NP-zupełność}
 
+Do dowodu NP-zupełności potrzebny jest drugi, pokrewny problem.
+
+\begin{definicja}[problem sumy podzbioru, SUBSET-SUM]
+Dla danego multizbioru liczb naturalnych $A$ i liczby naturalnej $t$ rozstrzygnąć, czy
+istnieje podzbiór $A' \subseteq A$ o sumie dokładnie $t$, czyli $\sumS(A') = t$.
+\end{definicja}
+
+Problem SUBSET-SUM jest NP-zupełny \cite[rozdz.~34.5.5]{clrs}. Pokażemy, że PARTITION jest
+co najmniej tak samo trudny, sprowadzając SUBSET-SUM do PARTITION w czasie wielomianowym.
+
 \begin{twierdzenie}[Karp \cite{karp}, Garey i Johnson \cite{garey}]
 Problem PARTITION jest NP-zupełny.
 \end{twierdzenie}
@@ -147,9 +159,7 @@ Problem PARTITION jest NP-zupełny.
 podzbioru należy). Sprawdzenie, że sumy są równe, wymaga $n$ dodawań liczb o długości
 $\Oh(L)$, czyli czasu $\Oh(nL)$, wielomianowego względem $R(S)$.
 
-\emph{NP-trudność.} Redukujemy znany problem NP-zupełny SUBSET-SUM \cite[rozdz.~34.5.5]{clrs}:
-dla multizbioru $A$ i liczby $t$ rozstrzygnąć, czy pewien podzbiór $A$ ma sumę dokładnie $t$.
-Niech $s = \sumS(A)$. Jeżeli $t > s$, odpowiedź to NIE i zwracamy dowolny zbiór bez równego
+\emph{NP-trudność.} Dana jest instancja $(A, t)$ problemu SUBSET-SUM. Niech $s = \sumS(A)$. Jeżeli $t > s$, odpowiedź to NIE i zwracamy dowolny zbiór bez równego
 podziału, np. $\{1\}$. Jeżeli $t > s/2$, zastępujemy $t$ przez $s - t$ (podzbiór o sumie
 $t$ istnieje wtedy i tylko wtedy, gdy istnieje podzbiór o sumie $s - t$, czyli jego dopełnienie).
 Możemy więc przyjąć $t \le s/2$. Tworzymy zbiór $S = A \cup \{y\}$, gdzie $y = s - 2t \ge 0$.
@@ -164,8 +174,7 @@ Konstrukcja zajmuje czas wielomianowy, więc SUBSET-SUM $\le_p$ PARTITION.
 \end{proof}
 
 Wniosek jest taki, że o ile $\mathrm{P} \neq \mathrm{NP}$, nie istnieje algorytm rozwiązujący
-PARTITION dokładnie w czasie wielomianowym względem $R(S)$. Dlatego oprócz algorytmu dokładnego
-(wykładniczego) opracowaliśmy algorytm aproksymacyjny o złożoności wielomianowej.
+PARTITION dokładnie w czasie wielomianowym względem $R(S)$.
 
 %=====================================================================
 \section{Arytmetyka dużych liczb}\label{sec:bignum}
@@ -175,23 +184,27 @@ Elementy mogą mieć dowolnie wiele cyfr, więc nie mieszczą się w typach wbud
 Zaimplementowaliśmy własną arytmetykę liczb naturalnych (pliki \texttt{bignum.h},
 \texttt{bignum.c}).
 
-\paragraph{Reprezentacja.} Liczba to tablica $L$ ,,cyfr'' (tzw.\ limbów) typu
-\texttt{uint32\_t} w systemie o podstawie $B = 10^9$, zapisana od najmłodszej:
+\paragraph{Reprezentacja.} Zapis dziesiętny liczby dzielimy od końca na bloki po 9 cyfr.
+Każdy blok to wartość od $0$ do $999\,999\,999$, mieszcząca się w jednej zmiennej typu
+\texttt{uint32\_t}. Liczba jest tablicą $L$ takich bloków, zapisanych od najmłodszego.
+Inaczej mówiąc, blok jest jedną cyfrą w systemie pozycyjnym o podstawie $B = 10^9$:
 \[
   a = \sum_{j=0}^{L-1} a_j \cdot 10^{9j}, \qquad 0 \le a_j < 10^9 .
 \]
-Podstawa $10^9$ jest największą potęgą dziesięciu, przy której suma dwóch limbów z przeniesieniem
-mieści się w 32 bitach ($2 \cdot 10^9 < 2^{32}$), a iloczyn limba i liczby $\le 10^9$
+Na przykład liczba $3141592\,653589793\,238462643$ to bloki $a_0 = 238462643$,
+$a_1 = 653589793$ i $a_2 = 3141592$ (pozostałe bloki są zerami).
+Podstawa $10^9$ jest największą potęgą dziesięciu, przy której suma dwóch bloków z przeniesieniem
+mieści się w 32 bitach ($2 \cdot 10^9 < 2^{32}$), a iloczyn bloku i liczby $\le 10^9$
 w 64 bitach. Dzięki podstawie dziesiętnej wczytanie i wypisanie liczby nie wymaga zamiany
 systemu liczbowego.
 
 \paragraph{Stała szerokość.} Dla danego zbioru wszystkie liczby mają tę samą szerokość $L$
 (rozdział \ref{sec:rozmiar}). Każda liczba pojawiająca się w obliczeniach jest nie większa niż
 $2\sumS(S)$ albo $\sumS(S) \cdot 10^9$. Ponieważ $\sumS(S) < n \cdot 10^{D} \le 10^{9(L-1)}$,
-dodatkowy limb wystarcza na każdą z tych wartości. Nie ma więc realokacji ani przepełnień,
+dodatkowy blok wystarcza na każdą z tych wartości. Nie ma więc realokacji ani przepełnień,
 a listy w algorytmie aproksymacyjnym są zwykłymi ciągłymi tablicami.
 
-\paragraph{Operacje.} Wszystkie są wersjami działań pisemnych i przechodzą raz po $L$ limbach,
+\paragraph{Operacje.} Wszystkie są wersjami działań pisemnych i przechodzą raz po $L$ blokach,
 więc każda ma pesymistyczny koszt $\Theta(L)$:
 
 \begin{center}
@@ -200,11 +213,11 @@ więc każda ma pesymistyczny koszt $\Theta(L)$:
 operacja & sposób \\
 \midrule
 wczytanie z napisu & kawałki po 9 cyfr od końca napisu \\
-wypisanie & najstarszy niezerowy limb bez zer wiodących, pozostałe zawsze 9 cyfr \\
-porównanie $a \lessgtr b$ & od najstarszego limba, pierwszy różny rozstrzyga \\
-$a + b$ & limb po limbie z przeniesieniem \\
-$a - b$ ($a \ge b$) & limb po limbie z pożyczką \\
-$\lfloor a / 2 \rfloor$ & od najstarszego limba, reszta przechodzi niżej jako $+10^9$ \\
+wypisanie & najstarszy niezerowy blok bez zer wiodących, pozostałe zawsze 9 cyfr \\
+porównanie $a \lessgtr b$ & od najstarszego bloku, pierwszy różny rozstrzyga \\
+$a + b$ & blok po bloku z przeniesieniem \\
+$a - b$ ($a \ge b$) & blok po bloku z pożyczką \\
+$\lfloor a / 2 \rfloor$ & od najstarszego bloku, reszta przechodzi niżej jako $+10^9$ \\
 $a \cdot m$ ($m \le 10^9$) & iloczyn częściowy w 64 bitach, przeniesienie dalej \\
 \bottomrule
 \end{tabular}
@@ -490,7 +503,7 @@ Pesymistyczny czas działania algorytmu \ref{alg:fptas} wynosi
 \[
   T_{\text{FPTAS}}(n, L, \eps) = \Oh\!\left(\frac{n^2 L^2}{\eps}\right),
 \]
-a pamięć $\Oh(n^2 L/\eps)$ słów na zapisy pochodzenia i $\Oh(nL^2/\eps)$ limbów na dwie
+a pamięć $\Oh(n^2 L/\eps)$ słów na zapisy pochodzenia i $\Oh(nL^2/\eps)$ bloków na dwie
 bieżące listy.
 \end{twierdzenie}
 
@@ -502,7 +515,7 @@ $\Theta(L)$. Krok kosztuje więc $\Oh(|L_{i-1}| \cdot L) = \Oh(nL^2/\eps)$, a $n
 $\Oh(n^2L^2/\eps)$. Pozostałe części (suma, połowa, odtworzenie w $\Oh(n)$, sortowanie przy
 zapisie w $\Oh(n \log n \cdot L)$) są asymptotycznie mniejsze, bo $\log n = \Oh(L)$ i
 $n \log n = \Oh(n^2/\eps)$. Zapisów pochodzenia jest $\sum_i |L_i| = \Oh(n^2L/\eps)$,
-a w danej chwili trzymamy wartości tylko dwóch list po $\Oh(nL/\eps)$ liczb o $L$ limbach.
+a w danej chwili trzymamy wartości tylko dwóch list po $\Oh(nL/\eps)$ liczb o $L$ blokach.
 \end{proof}
 
 Złożoność jest wielomianowa względem rozmiaru zadania $R(S)$ (bo $n, L = \Oh(R(S))$) oraz
