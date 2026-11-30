@@ -37,7 +37,7 @@
 #define TOOK_BIT    0x80000000u  /* element powstal przez dodanie x_i */
 #define MAX_LIST    0x7fffffffu
 
-/* Tablica rosnaca: wartosci list (po L limbow) albo zapisy pochodzenia. */
+/* Tablica rosnaca: wartosci list albo zapisy pochodzenia. */
 typedef struct {
     void  *data;
     size_t len, cap, elem;

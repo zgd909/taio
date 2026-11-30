@@ -8,7 +8,7 @@
  * liczymy sume S1 i roznice |S - 2 * sum(S1)|, zapamietujemy najmniejsza.
  *
  * Zlozonosc pesymistyczna: 2^(n-1) masek, dla kazdej n - 1 dodawan liczb
- * o L limbach, razem O(2^n * n * L).
+ * razem O(2^n * n * L).
  *
  * Uzycie: dokladny.exe <plik_wejsciowy> <k>
  */
