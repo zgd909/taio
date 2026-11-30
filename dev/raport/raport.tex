@@ -687,15 +687,24 @@ pojedynczej operacji na dużych liczbach.
 \caption{FPTAS: czas w zależności od $n$ (skala log-log, liczby 20-cyfrowe, $\eps = 0{,}01$).}\label{fig:fptas_n}
 \end{figure}
 
-Na rysunku \ref{fig:fptas_n} dopasowany wykładnik (dla $n \ge 100$) wynosi $\fptasWykN$.
-Dla małych $n$ czas rośnie szybciej, bo w pierwszych krokach listy są ograniczone przez $2^i$,
-a nie przez przycinanie. Analiza przewiduje $\Oh(n^2)$ przy stałych $L$ i $\eps$. Dokładniej,
-z dowodu lematu \ref{lem:dlugosc} długość listy to około $m \ln(t / z_1)$, gdzie $z_1$ to
-najmniejszy niezerowy element listy, a iloraz $t/z_1$ rośnie z $n$ (suma rośnie liniowo,
-a najmniejszy element maleje), co daje dodatkowy wolno rosnący czynnik. Pozostałą nadwyżkę
-tłumaczymy pamięcią: dla dużych $n$ listy mają miliony elementów, a zapisy pochodzenia setki
-megabajtów, więc przestają mieścić się w pamięci podręcznej procesora. Dla $n = \fptasMaxN$
-czas wynosi około $\fptasMaxT$~s.
+Z rysunku \ref{fig:fptas_n} wynika, że dla $n \ge 100$ czas rośnie w przybliżeniu jak
+$n^{\fptasWykN}$. Dla mniejszych $n$ wykres jest bardziej stromy, bo listy są tam jeszcze
+krótkie (na liście po $i$ krokach jest najwyżej $2^i$ sum) i przycinanie prawie nic nie usuwa.
+
+Twierdzenie o złożoności przewiduje wzrost jak $n^2$ (przy stałych $L$ i $\eps$): jest $n$
+kroków, a w każdym przeglądamy listę o długości proporcjonalnej do $n$. Zmierzony wykładnik
+jest trochę większy z dwóch powodów.
+\begin{itemize}[nosep]
+  \item Długość listy to w przybliżeniu $m \ln(t/z_1)$ (dowód lematu \ref{lem:dlugosc}), gdzie
+        $m = \lceil 2n/\eps \rceil$, a $z_1$ to najmniejsza niezerowa wartość na liście
+        (w praktyce najmniejszy element zbioru). Z $n$ rośnie więc nie tylko $m$, ale też
+        logarytm: im więcej elementów, tym większe $t$ (połowa sumy) i tym mniejszy
+        najmniejszy element, czyli tym większy iloraz $t/z_1$.
+  \item Dla dużych $n$ listy mają miliony elementów, a zapisy pochodzenia zajmują setki
+        megabajtów. Dane nie mieszczą się wtedy w pamięci podręcznej procesora, więc każdy
+        dostęp do nich trwa dłużej.
+\end{itemize}
+Dla $n = \fptasMaxN$ czas wynosi około $\fptasMaxT$~s.
 
 \begin{figure}[H]
 \centering
@@ -752,11 +761,20 @@ rzędu $10^{-4}$ sumy.
 z algorytmu dokładnego. Nadmiar to $(\Delta - \Delta^*)/\sumS(S)$.}\label{tab:losowe}
 \end{table}
 
-Tabela \ref{tab:losowe} porównuje wynik FPTAS z optimum na zbiorach losowych. Gwarancja
-z twierdzenia \ref{tw:gwarancja} była spełniona we wszystkich przypadkach, a rzeczywisty
-nadmiar jest kilkanaście do kilkudziesięciu razy mniejszy od ograniczenia z wniosku
-\ref{wn:roznica}. Optimum (dla 12-cyfrowych liczb zwykle bardzo małe w stosunku do sumy)
-nie zostało osiągnięte w żadnym przypadku, co jest zgodne z obserwacjami z tabeli \ref{tab:tak}.
+W tabeli \ref{tab:losowe} każdy z 30 losowych zbiorów rozwiązaliśmy oboma programami:
+algorytm dokładny daje optymalną różnicę $\Delta^*$, a FPTAS różnicę $\Delta$. Nadmiar
+$(\Delta - \Delta^*)/\sumS(S)$ mówi, o jaką część sumy wynik FPTAS jest gorszy od optimum.
+Wnioski z tabeli:
+\begin{itemize}[nosep]
+  \item Gwarancja z twierdzenia \ref{tw:gwarancja} była spełniona dla każdego zbioru i każdego
+        $\eps$.
+  \item FPTAS ani razu nie trafił dokładnie w optimum. Przy 12-cyfrowych liczbach optymalna
+        różnica jest bardzo mała w porównaniu z sumą, a przycinanie usuwa sumy różniące się
+        o mniej niż ułamek $\delta$, więc dokładnie optymalny podział zwykle przepada. To samo
+        widać w tabeli \ref{tab:tak}.
+  \item Mimo to nadmiar jest kilkanaście do kilkudziesięciu razy mniejszy, niż dopuszcza
+        wniosek \ref{wn:roznica} (czyli $\eps/(1+\eps)$ sumy).
+\end{itemize}
 
 \subsection{Tabele czasów}
 
@@ -812,16 +830,16 @@ nie zostało osiągnięte w żadnym przypadku, co jest zgodne z obserwacjami z t
 %=====================================================================
 
 \begin{center}
-\begin{tabular}{lp{8.8cm}r}
+\begin{tabular}{lp{10cm}}
 \toprule
-osoba & zakres prac & udział \\
+osoba & zakres prac \\
 \midrule
 Bartosz Jemielity & architektura programu, arytmetyka dużych liczb, wczytywanie i zapis
-plików, projekt Visual Studio i skrypt kompilacji, rozdziały 2 i 5 raportu & 34\% \\
+plików, projekt Visual Studio i skrypt kompilacji, rozdziały 2 i 5 raportu \\
 Patryk Kustra & algorytm dokładny i jego dowód, generator danych i walidator wyników,
-testy czasowe i jakościowe, wykresy, rozdziały 3, 6 i 7 raportu & 33\% \\
+testy czasowe i jakościowe, wykresy, rozdziały 3, 6 i 7 raportu \\
 Bartosz Łojek & algorytm aproksymacyjny (FPTAS), dowody poprawności i analiza złożoności,
-dowód NP-zupełności, rozdziały 1 i 4 raportu & 33\% \\
+dowód NP-zupełności, rozdziały 1 i 4 raportu \\
 \bottomrule
 \end{tabular}
 \end{center}
