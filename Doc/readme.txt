@@ -9,6 +9,8 @@ Oba działają w czystym Windows (x64), nie wymagają żadnych bibliotek.
 KOMPILACJA (Visual Studio 2022 lub nowsze, pakiet "Programowanie aplikacji klasycznych w C++")
   Sposób 1: uruchomić Source\build.bat (sam znajduje kompilator MSVC).
   Sposób 2: otworzyć Source\Podzial.sln, wybrać konfigurację Release x64, Kompiluj > Kompiluj rozwiązanie.
+            W Visual Studio nowszym niż 2022 przy pierwszym otwarciu zaakceptować
+            proponowaną aktualizację projektów (zmianę zestawu narzędzi).
   W obu przypadkach pliki wykonywalne trafiają do folderu Exe.
 
 URUCHOMIENIE (z konsoli, cmd lub PowerShell)

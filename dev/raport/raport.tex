@@ -265,7 +265,7 @@ umieszczamy w $S_2$ ($b_n = 0$) i przeglądamy tylko $2^{n-1}$ masek.
 \end{algorithmic}
 \end{algorithm}
 
-Dla $n = 0$ jedynym podziałem jest $(\emptyset, \emptyset)$ z różnicą $0$. Maska mieści się
+Maska mieści się
 w 64-bitowej liczbie, więc program przyjmuje $n \le 64$; w praktyce granicą jest czas
 (rozdział \ref{sec:testy}).
 
@@ -373,7 +373,8 @@ lewej i zachowaniu $y_j$ tylko wtedy, gdy
 \]
 gdzie $z$ jest ostatnim dotąd zachowanym elementem (pierwszy element zachowujemy zawsze).
 Każdy usunięty $y$ ma więc zachowanego reprezentanta $z$ spełniającego
-$\frac{y}{1+\delta} \le z \le y$.
+$\frac{y}{1+\delta} \le z \le y$. Listę po $i$ krokach i przycięciu oznaczamy
+$\mathcal{L}_i$ (literą kaligraficzną, żeby odróżnić ją od szerokości liczb $L$).
 
 \paragraph{Wybór $\delta$ w arytmetyce całkowitej.} Dla zadanego $\eps \in (0, 1]$ bierzemy
 $m = \lceil 2n/\eps \rceil$ i $\delta = 1/m \le \eps/(2n)$. Warunek zachowania
@@ -385,9 +386,9 @@ który sprawdzamy dokładnie: dwoma mnożeniami przez liczbę $\le 10^9$ i poró
 (program odrzuca $\eps$ tak małe, że $m + 1 > 10^9$). Iloczyn $z(m+1)$ obliczamy tylko wtedy,
 gdy zmienia się ostatni zachowany element.
 
-\paragraph{Odtwarzanie podziału.} Każdy element listy $L_i$ pamięta 32-bitowy zapis
-pochodzenia: indeks elementu listy $L_{i-1}$, z którego powstał, oraz bit mówiący, czy dodano
-$x_i$. Idąc od największego elementu $L_n$ wstecz, odczytujemy, które elementy należą do $S_1$.
+\paragraph{Odtwarzanie podziału.} Każdy element listy $\mathcal{L}_i$ pamięta 32-bitowy zapis
+pochodzenia: indeks elementu listy $\mathcal{L}_{i-1}$, z którego powstał, oraz bit mówiący, czy dodano
+$x_i$. Idąc od największego elementu $\mathcal{L}_n$ wstecz, odczytujemy, które elementy należą do $S_1$.
 
 \begin{algorithm}[H]
 \caption{FPTAS (\texttt{aproksymacyjny.exe})}\label{alg:fptas}
@@ -395,58 +396,58 @@ $x_i$. Idąc od największego elementu $L_n$ wstecz, odczytujemy, które element
 \Require multizbiór $S = \{x_1, \ldots, x_n\}$, dokładność $\eps \in (0, 1]$
 \Ensure podział $(S_1, S_2)$ i jego różnica
 \State $t \gets \lfloor \sumS(S)/2 \rfloor$, \quad $m \gets \lceil 2n / \eps \rceil$
-\State $L_0 \gets \langle 0 \rangle$
+\State $\mathcal{L}_0 \gets \langle 0 \rangle$
 \For{$i = 1, \ldots, n$}
-  \State $L_i \gets \langle\,\rangle$
-  \For{każdy $y$ z listy $L_{i-1}$ scalonej z $L_{i-1} + x_i$, rosnąco, z pominięciem $y > t$}
-    \If{$L_i$ jest pusta \textbf{lub} $y \cdot m > \mathrm{ostatni}(L_i) \cdot (m+1)$}
-      \State dopisz $y$ do $L_i$ wraz z zapisem pochodzenia
+  \State $\mathcal{L}_i \gets \langle\,\rangle$
+  \For{każdy $y$ z listy $\mathcal{L}_{i-1}$ scalonej z $\mathcal{L}_{i-1} + x_i$, rosnąco, z pominięciem $y > t$}
+    \If{$\mathcal{L}_i$ jest pusta \textbf{lub} $y \cdot m > \mathrm{ostatni}(\mathcal{L}_i) \cdot (m+1)$}
+      \State dopisz $y$ do $\mathcal{L}_i$ wraz z zapisem pochodzenia
     \EndIf
   \EndFor
 \EndFor
-\State $z^* \gets \mathrm{ostatni}(L_n)$ \Comment{największy element}
+\State $z^* \gets \mathrm{ostatni}(\mathcal{L}_n)$ \Comment{największy element}
 \State odtwórz $S_1$ z zapisów pochodzenia, $S_2 \gets S \setminus S_1$
 \State \Return $(S_1, S_2)$, $\Delta = \sumS(S) - 2z^*$; TAK wtedy i tylko wtedy, gdy $\Delta = 0$
 \end{algorithmic}
 \end{algorithm}
 
-Elementy $L_{i-1} + x_i$ obliczamy na bieżąco podczas scalania. Lista ta jest rosnąca, więc
+Elementy $\mathcal{L}_{i-1} + x_i$ obliczamy na bieżąco podczas scalania. Lista ta jest rosnąca, więc
 pierwszy jej element większy od $t$ kończy jej przeglądanie. Duplikaty są usuwane przez sam
 warunek przycinania (dla $y = z$ warunek nie zachodzi).
 
 \subsection{Poprawność}
 
 \begin{lemat}[realizowalność]\label{lem:realizowalnosc}
-Każdy element $z \in L_i$ jest sumą pewnego podzbioru $\{x_1, \ldots, x_i\}$ i $z \le t$,
-czyli $L_i \subseteq P_i$. Podzbiór ten jest wyznaczony przez zapisy pochodzenia.
+Każdy element $z \in \mathcal{L}_i$ jest sumą pewnego podzbioru $\{x_1, \ldots, x_i\}$ i $z \le t$,
+czyli $\mathcal{L}_i \subseteq P_i$. Podzbiór ten jest wyznaczony przez zapisy pochodzenia.
 \end{lemat}
 
 \begin{proof}
-Indukcja po $i$. Dla $i = 0$: $L_0 = \{0\}$, suma podzbioru pustego. Krok: element $L_i$
-pochodzi albo z elementu $z' \in L_{i-1}$ (zapis: indeks $z'$, bez $x_i$), albo jest równy
+Indukcja po $i$. Dla $i = 0$: $\mathcal{L}_0 = \{0\}$, suma podzbioru pustego. Krok: element $\mathcal{L}_i$
+pochodzi albo z elementu $z' \in \mathcal{L}_{i-1}$ (zapis: indeks $z'$, bez $x_i$), albo jest równy
 $z' + x_i$ (zapis: indeks $z'$, z $x_i$). Z założenia indukcyjnego $z'$ jest sumą podzbioru
 $A' \subseteq \{x_1, \ldots, x_{i-1}\}$ odtwarzanego z zapisów, więc $z$ jest sumą $A'$ lub
 $A' \cup \{x_i\}$. Elementy większe od $t$ nie trafiają do listy.
 \end{proof}
 
 \begin{lemat}[przybliżenie]\label{lem:przyblizenie}
-Dla każdego $i$ i każdego $y \in P_i$ istnieje $z \in L_i$ takie, że
+Dla każdego $i$ i każdego $y \in P_i$ istnieje $z \in \mathcal{L}_i$ takie, że
 \[
   \frac{y}{(1+\delta)^i} \le z \le y .
 \]
 \end{lemat}
 
 \begin{proof}
-Indukcja po $i$. Dla $i = 0$ mamy $P_0 = L_0 = \{0\}$. Niech $y \in P_i$, $i \ge 1$. Wtedy
+Indukcja po $i$. Dla $i = 0$ mamy $P_0 = \mathcal{L}_0 = \{0\}$. Niech $y \in P_i$, $i \ge 1$. Wtedy
 $y \in P_{i-1}$ albo $y = y' + x_i$ dla pewnego $y' \in P_{i-1}$.
 
-\emph{Przypadek $y \in P_{i-1}$.} Z założenia istnieje $z' \in L_{i-1}$,
+\emph{Przypadek $y \in P_{i-1}$.} Z założenia istnieje $z' \in \mathcal{L}_{i-1}$,
 $y/(1+\delta)^{i-1} \le z' \le y \le t$. Wartość $z'$ występuje w liście scalonej. Jeśli
 została zachowana, bierzemy $z = z'$. Jeśli została usunięta, to ostatni zachowany element
 $z$ spełnia $z \le z' \le z(1+\delta)$. W obu przypadkach $z \le z' \le y$ oraz
 $z \ge z'/(1+\delta) \ge y/(1+\delta)^i$.
 
-\emph{Przypadek $y = y' + x_i$.} Z założenia istnieje $z' \in L_{i-1}$,
+\emph{Przypadek $y = y' + x_i$.} Z założenia istnieje $z' \in \mathcal{L}_{i-1}$,
 $y'/(1+\delta)^{i-1} \le z' \le y'$. Wtedy $z' + x_i \le y \le t$, więc $z' + x_i$ występuje
 w liście scalonej, a ponadto
 $z' + x_i \ge y'/(1+\delta)^{i-1} + x_i \ge (y' + x_i)/(1+\delta)^{i-1} = y/(1+\delta)^{i-1}$.
@@ -463,8 +464,8 @@ Dla $\eps \in (0,1]$ wartość $z^*$ zwracana przez algorytm \ref{alg:fptas} spe
 
 \begin{proof}
 Z lematu \ref{lem:realizowalnosc} $z^* \in P_n$, więc $z^* \le \mathrm{OPT}$. Ponieważ
-$\mathrm{OPT} \in P_n$, z lematu \ref{lem:przyblizenie} istnieje $z \in L_n$ z
-$z \ge \mathrm{OPT}/(1+\delta)^n$, a $z^* = \max L_n \ge z$. Wystarczy pokazać
+$\mathrm{OPT} \in P_n$, z lematu \ref{lem:przyblizenie} istnieje $z \in \mathcal{L}_n$ z
+$z \ge \mathrm{OPT}/(1+\delta)^n$, a $z^* = \max \mathcal{L}_n \ge z$. Wystarczy pokazać
 $(1+\delta)^n \le 1 + \eps$. Z $\delta \le \eps/(2n)$ i nierówności $1 + x \le e^x$ mamy
 $(1+\delta)^n \le e^{\eps/2}$. Dla $0 \le x \le 1$ zachodzi $e^x \le 1 + x + x^2$
 \cite[rozdz.~3.2]{clrs}, więc
@@ -497,22 +498,22 @@ $\Delta / \Delta^*$, którego nie da się ograniczyć, gdy $\Delta^* = 0$.
 \begin{lemat}[długość listy]\label{lem:dlugosc}
 Jeżeli $t \ge 1$, to dla każdego $i$
 \[
-  |L_i| \le \log_{1+\delta} t + 2 \le 2m \ln t + 2 = \Oh\!\left(\frac{n}{\eps} \ln t\right).
+  |\mathcal{L}_i| \le \log_{1+\delta} t + 2 \le 2m \ln t + 2 = \Oh\!\left(\frac{n}{\eps} \ln t\right).
 \]
 \end{lemat}
 
 \begin{proof}
-Niech $L_i = \langle z_0 < z_1 < \cdots < z_r \rangle$. Element $0$ należy do każdej listy
+Niech $\mathcal{L}_i = \langle z_0 < z_1 < \cdots < z_r \rangle$. Element $0$ należy do każdej listy
 i jest najmniejszy, więc $z_0 = 0$, a $z_1 \ge 1$. Z warunku przycinania
 $z_{j} > (1+\delta) z_{j-1}$ dla $j \ge 2$, zatem $t \ge z_r > (1+\delta)^{r-1} z_1 \ge
-(1+\delta)^{r-1}$, czyli $r - 1 < \log_{1+\delta} t$ i $|L_i| = r + 1 < \log_{1+\delta} t + 2$.
+(1+\delta)^{r-1}$, czyli $r - 1 < \log_{1+\delta} t$ i $|\mathcal{L}_i| = r + 1 < \log_{1+\delta} t + 2$.
 Dalej $\log_{1+\delta} t = \ln t / \ln(1+\delta)$ i $\ln(1 + \delta) \ge \delta/(1+\delta)
 \ge \delta/2$ dla $\delta \le 1$, więc $\log_{1+\delta} t \le 2 \ln t/\delta = 2m \ln t$.
 Wreszcie $m \le 2n/\eps + 1$. (Dla $t = 0$ każda lista to $\langle 0 \rangle$.)
 \end{proof}
 
 Ponieważ $t < 10^{9(L-1)}$, mamy $\ln t < 9L \ln 10 = \Oh(L)$, więc
-$|L_i| = \Oh(nL/\eps)$. Ponadto zawsze $|L_i| \le \min(2^i, t + 1)$.
+$|\mathcal{L}_i| = \Oh(nL/\eps)$. Ponadto zawsze $|\mathcal{L}_i| \le \min(2^i, t + 1)$.
 
 \begin{twierdzenie}[złożoność czasowa i pamięciowa]
 Pesymistyczny czas działania algorytmu \ref{alg:fptas} wynosi
@@ -524,13 +525,13 @@ bieżące listy.
 \end{twierdzenie}
 
 \begin{proof}
-W kroku $i$ scalanie przegląda co najwyżej $2|L_{i-1}|$ elementów. Dla każdego wykonujemy
+W kroku $i$ scalanie przegląda co najwyżej $2|\mathcal{L}_{i-1}|$ elementów. Dla każdego wykonujemy
 stałą liczbę operacji na dużych liczbach (dodanie $x_i$, co najwyżej dwa porównania, jedno
 mnożenie przez $m$, ewentualnie kopiowanie i mnożenie przez $m+1$), każdą w czasie
-$\Theta(L)$. Krok kosztuje więc $\Oh(|L_{i-1}| \cdot L) = \Oh(nL^2/\eps)$, a $n$ kroków
+$\Theta(L)$. Krok kosztuje więc $\Oh(|\mathcal{L}_{i-1}| \cdot L) = \Oh(nL^2/\eps)$, a $n$ kroków
 $\Oh(n^2L^2/\eps)$. Pozostałe części (suma, połowa, odtworzenie w $\Oh(n)$, sortowanie przy
 zapisie w $\Oh(n \log n \cdot L)$) są asymptotycznie mniejsze, bo $\log n = \Oh(L)$ i
-$n \log n = \Oh(n^2/\eps)$. Zapisów pochodzenia jest $\sum_i |L_i| = \Oh(n^2L/\eps)$,
+$n \log n = \Oh(n^2/\eps)$. Zapisów pochodzenia jest $\sum_i |\mathcal{L}_i| = \Oh(n^2L/\eps)$,
 a w danej chwili trzymamy wartości tylko dwóch list po $\Oh(nL/\eps)$ liczb o $L$ blokach.
 \end{proof}
 
@@ -583,7 +584,9 @@ w C++'' (kompilator MSVC). Do wyboru:
 \begin{enumerate}[nosep]
   \item uruchomić \texttt{Source\textbackslash build.bat} (sam odnajduje kompilator), albo
   \item otworzyć \texttt{Source\textbackslash Podzial.sln}, wybrać konfigurację
-        \emph{Release x64} i polecenie \emph{Kompiluj rozwiązanie}.
+        \emph{Release x64} i polecenie \emph{Kompiluj rozwiązanie}. W wersji nowszej niż
+        2022 przy pierwszym otwarciu należy zaakceptować proponowaną aktualizację projektów
+        do zainstalowanego zestawu narzędzi.
 \end{enumerate}
 Pliki wykonywalne trafiają do folderu \texttt{Exe}. Programy są kompilowane z biblioteką
 uruchomieniową C dołączoną statycznie (\texttt{/MT}), więc zależą wyłącznie od systemowej
@@ -596,7 +599,7 @@ Z konsoli (cmd lub PowerShell):
 dokladny.exe        <plik_wejsciowy> <k>
 aproksymacyjny.exe  <plik_wejsciowy> <k> [eps]
 \end{verbatim}
-gdzie \texttt{k} to liczba podzbiorów (obsługiwane jest  tylko $k = 2$), a \texttt{eps}
+gdzie \texttt{k} to liczba podzbiorów (obsługiwane jest tylko $k = 2$), a \texttt{eps}
 to opcjonalna dokładność z przedziału $(0,1]$, domyślnie $0{,}01$. Przykład:
 \begin{verbatim}
 cd Exe
@@ -721,7 +724,7 @@ wynosi $\fptasWykEps$, zgodnie z oszacowaniem $\Oh(1/\eps)$ długości list.
 Dla długich liczb (rysunek \ref{fig:fptas_cyfry}) dopasowany wykładnik wynosi
 $\fptasWykCyfry$, czyli czas rośnie w przybliżeniu liniowo z $L$, a nie jak $L^2$.
 Oszacowanie $\Oh(n^2L^2/\eps)$ jest pesymistyczne: jeden czynnik $L$ pochodzi z kosztu
-operacji i jest zawsze obecny, drugi z ograniczenia $|L_i| \le 2m\ln t$, w którym
+operacji i jest zawsze obecny, drugi z ograniczenia $|\mathcal{L}_i| \le 2m\ln t$, w którym
 przyjmujemy $z_1 \ge 1$. W danych losowych o równej długości najmniejszy niezerowy element
 listy jest rzędu $10^D/n$, więc iloraz $t/z_1$, a z nim długość list, nie zależy od $D$.
 Sprawdziliśmy też zbiory, w których rzędy wielkości elementów są rozłożone od $1$ do $10^D$:
