@@ -40,6 +40,10 @@ WYNIKI
   TAK z programu aproksymacyjnego jest zawsze prawdziwe. NIE oznacza, że nie
   znalazł równego podziału, który jednak może istnieć (szczegóły w raporcie).
 
+DOKUMENTACJA (folder Doc)
+  raport.pdf             sprawozdanie
+  Ibarra_Kim_1975.pdf    praca, na której opiera się algorytm aproksymacyjny
+
 PRZYKŁADY (folder Examples)
   TAiO_example_1.txt, TAiO_example_2.txt, TAiOlab.txt  przykłady od prowadzącego
   TAiOlab_wzor_k5.txt          wzór formatu wyniku od prowadzącego (dla k = 5)
